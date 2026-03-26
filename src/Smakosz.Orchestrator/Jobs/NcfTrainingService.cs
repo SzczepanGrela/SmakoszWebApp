@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using ErrorOr;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -10,7 +11,7 @@ using Smakosz.Orchestrator.Configuration;
 
 namespace Smakosz.Orchestrator.Jobs;
 
-public class NcfTrainingService
+public class NcfTrainingService : INcfTrainingService
 {
     private readonly ISmakoszDbContext _db;
     private readonly IFileStorageService _storage;
@@ -35,19 +36,25 @@ public class NcfTrainingService
         _logger = logger;
     }
 
-    public async Task ScheduleAsync(CancellationToken ct)
+    public async Task<ErrorOr<Success>> ScheduleAsync(CancellationToken ct)
     {
         var since = _clock.UtcNow.AddDays(-_options.ReviewWindowDays);
 
         var reviews = await _db.Reviews
-            .Where(r => r.CreatedAt >= since)
-            .Select(r => new { r.UserId, r.DishId, r.DishRating })
+            .Where(r => r.CreatedAt >= since
+                && r.IsVisible
+                && !r.IsDeleted
+                && r.ContentStatus != ReviewContentStatus.Rejected)
+            .Join(_db.Users.Where(u => !u.IsDeleted),
+                r => r.UserId, u => u.UserId,
+                (r, u) => new { r.UserId, r.DishId, r.DishRating })
             .ToListAsync(ct);
 
         if (reviews.Count < 100)
         {
             _logger.LogInformation("ncf-training: only {Count} reviews, skipping (min 100)", reviews.Count);
-            return;
+            return Error.Validation("NCF_INSUFFICIENT_REVIEWS",
+                $"Za mało recenzji do treningu NCF: {reviews.Count} (wymagane min. 100)");
         }
 
         // Build CSV
@@ -100,6 +107,8 @@ public class NcfTrainingService
         _logger.LogInformation(
             "ncf-training: scheduled job with {Reviews} reviews, CSV at {Key}",
             reviews.Count, key);
+
+        return Result.Success;
     }
 
     private async Task WakeGpuAsync(CancellationToken ct)
