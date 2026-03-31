@@ -297,6 +297,12 @@ namespace Smakosz.Infrastructure.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_vegetarian");
 
+                    b.Property<string>("ModerationStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("moderation_status");
+
                     b.Property<decimal?>("Price")
                         .HasColumnType("numeric(10,2)")
                         .HasColumnName("price");
@@ -720,28 +726,6 @@ namespace Smakosz.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("AssetId"));
 
-                    b.Property<string>("AiModelVersion")
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)")
-                        .HasColumnName("ai_model_version");
-
-                    b.Property<decimal?>("AiNsfwScore")
-                        .HasColumnType("numeric(5,4)")
-                        .HasColumnName("ai_nsfw_score");
-
-                    b.Property<decimal?>("AiOnTopicScore")
-                        .HasColumnType("numeric(5,4)")
-                        .HasColumnName("ai_on_topic_score");
-
-                    b.Property<DateTime?>("AiProcessedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("ai_processed_at");
-
-                    b.Property<string>("AiVerdict")
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("ai_verdict");
-
                     b.Property<string>("Blurhash")
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
@@ -774,6 +758,12 @@ namespace Smakosz.Infrastructure.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_primary");
 
+                    b.Property<string>("ModerationStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
                     b.Property<Guid>("PublicId")
                         .HasColumnType("uuid")
                         .HasColumnName("public_id");
@@ -782,12 +772,6 @@ namespace Smakosz.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
                         .HasColumnName("rejection_reason");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("status");
 
                     b.Property<int?>("UploadedBy")
                         .HasColumnType("integer")
@@ -832,7 +816,7 @@ namespace Smakosz.Infrastructure.Migrations
                         .HasDatabaseName("ix_media_assets_primary")
                         .HasFilter("is_primary = true");
 
-                    b.HasIndex("Status", "CreatedAt")
+                    b.HasIndex("ModerationStatus", "CreatedAt")
                         .HasDatabaseName("ix_media_assets_moderation")
                         .HasFilter("status IN ('pending', 'needs_review')");
 
@@ -857,6 +841,12 @@ namespace Smakosz.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasDefaultValue(0)
                         .HasColumnName("display_order");
+
+                    b.Property<string>("ModerationStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("moderation_status");
 
                     b.Property<int>("RestaurantId")
                         .HasColumnType("integer")
@@ -1272,6 +1262,12 @@ namespace Smakosz.Infrastructure.Migrations
                         .HasColumnType("numeric(10,7)")
                         .HasColumnName("longitude");
 
+                    b.Property<string>("ModerationStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("moderation_status");
+
                     b.Property<int?>("OwnerId")
                         .HasColumnType("integer")
                         .HasColumnName("owner_id");
@@ -1420,33 +1416,6 @@ namespace Smakosz.Infrastructure.Migrations
                         .HasColumnType("character varying(500)")
                         .HasColumnName("admin_note");
 
-                    b.Property<decimal?>("AiConfidence")
-                        .HasColumnType("numeric(5,4)")
-                        .HasColumnName("ai_confidence");
-
-                    b.Property<string>("AiModelVersion")
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)")
-                        .HasColumnName("ai_model_version");
-
-                    b.Property<DateTime?>("AiProcessedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("ai_processed_at");
-
-                    b.Property<string>("AiVerdict")
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("ai_verdict");
-
-                    b.Property<string>("AutoApproveReason")
-                        .HasMaxLength(255)
-                        .HasColumnType("character varying(255)")
-                        .HasColumnName("auto_approve_reason");
-
-                    b.Property<bool>("AutoApproved")
-                        .HasColumnType("boolean")
-                        .HasColumnName("auto_approved");
-
                     b.Property<string>("ChangeScope")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -1462,6 +1431,12 @@ namespace Smakosz.Infrastructure.Migrations
                     b.Property<DateTime?>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
+
+                    b.Property<string>("ModerationStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("moderation_status");
 
                     b.Property<string>("NewAddress")
                         .HasMaxLength(200)
@@ -1645,28 +1620,6 @@ namespace Smakosz.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("ReviewId"));
 
-                    b.Property<string>("AiModelVersion")
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)")
-                        .HasColumnName("ai_model_version");
-
-                    b.Property<DateTime?>("AiProcessedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("ai_processed_at");
-
-                    b.Property<decimal?>("AiSpamScore")
-                        .HasColumnType("numeric(5,4)")
-                        .HasColumnName("ai_spam_score");
-
-                    b.Property<decimal?>("AiToxicityScore")
-                        .HasColumnType("numeric(5,4)")
-                        .HasColumnName("ai_toxicity_score");
-
-                    b.Property<string>("AiVerdict")
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("ai_verdict");
-
                     b.Property<int>("AmbianceRating")
                         .HasColumnType("integer")
                         .HasColumnName("ambiance_rating");
@@ -1683,12 +1636,6 @@ namespace Smakosz.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
                         .HasColumnName("content_rejection_reason");
-
-                    b.Property<string>("ContentStatus")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("content_status");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -1723,6 +1670,12 @@ namespace Smakosz.Infrastructure.Migrations
                     b.Property<bool>("IsVisible")
                         .HasColumnType("boolean")
                         .HasColumnName("is_visible");
+
+                    b.Property<string>("ModerationStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("content_status");
 
                     b.Property<Guid>("PublicId")
                         .HasColumnType("uuid")
@@ -1762,13 +1715,13 @@ namespace Smakosz.Infrastructure.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_reviews_public_id");
 
-                    b.HasIndex("ContentStatus", "CreatedAt")
-                        .HasDatabaseName("ix_reviews_content_status")
-                        .HasFilter("content_status IN ('pending', 'needs_review')");
-
                     b.HasIndex("DishId", "CreatedAt")
                         .IsDescending(false, true)
                         .HasDatabaseName("ix_reviews_dish_id_created_at");
+
+                    b.HasIndex("ModerationStatus", "CreatedAt")
+                        .HasDatabaseName("ix_reviews_content_status")
+                        .HasFilter("content_status IN ('pending', 'needs_review')");
 
                     b.HasIndex("RestaurantId", "CreatedAt")
                         .IsDescending(false, true)
@@ -1895,6 +1848,11 @@ namespace Smakosz.Infrastructure.Migrations
                     b.Property<string>("InputSummary")
                         .HasColumnType("text")
                         .HasColumnName("input_summary");
+
+                    b.Property<string>("ModelName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("model_name");
 
                     b.Property<string>("ModelType")
                         .HasMaxLength(50)
@@ -2285,6 +2243,91 @@ namespace Smakosz.Infrastructure.Migrations
                         .HasDatabaseName("ix_moderation_logs_entity_type_entity_id_created_at");
 
                     b.ToTable("moderation_logs", "system");
+                });
+
+            modelBuilder.Entity("Smakosz.Domain.Entities.System.ModerationResult", b =>
+                {
+                    b.Property<int>("ResultId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("result_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("ResultId"));
+
+                    b.Property<string>("AiModelName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("ai_model_name");
+
+                    b.Property<string>("AiModelVersion")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("ai_model_version");
+
+                    b.Property<string>("AiVerdict")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("ai_verdict");
+
+                    b.Property<string>("AutoApproveReason")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("auto_approve_reason");
+
+                    b.Property<bool>("AutoApproved")
+                        .HasColumnType("boolean")
+                        .HasColumnName("auto_approved");
+
+                    b.Property<DateTime?>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<int>("EntityId")
+                        .HasColumnType("integer")
+                        .HasColumnName("entity_id");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("entity_type");
+
+                    b.Property<DateTime?>("ProcessedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("processed_at");
+
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("rejection_reason");
+
+                    b.Property<string>("Scores")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("scores");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("ResultId")
+                        .HasName("pk_moderation_results");
+
+                    b.HasIndex("EntityType", "EntityId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_moderation_results_entity_type_entity_id");
+
+                    b.HasIndex("Status", "ProcessedAt")
+                        .HasDatabaseName("ix_moderation_results_status_processed_at");
+
+                    b.ToTable("moderation_results", "system");
                 });
 
             modelBuilder.Entity("Smakosz.Domain.Entities.System.RefreshToken", b =>
