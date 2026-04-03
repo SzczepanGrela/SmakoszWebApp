@@ -19,7 +19,7 @@ namespace Smakosz.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.3")
+                .HasAnnotation("ProductVersion", "10.0.5")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
@@ -1284,15 +1284,6 @@ namespace Smakosz.Infrastructure.Migrations
                         .HasColumnType("character varying(255)")
                         .HasColumnName("email");
 
-                    b.Property<string>("GeocodeSource")
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("geocode_source");
-
-                    b.Property<DateTime?>("GeocodedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("geocoded_at");
-
                     b.Property<string>("ImageBlurhash")
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
@@ -1306,14 +1297,6 @@ namespace Smakosz.Infrastructure.Migrations
                     b.Property<bool>("IsVerified")
                         .HasColumnType("boolean")
                         .HasColumnName("is_verified");
-
-                    b.Property<decimal?>("Latitude")
-                        .HasColumnType("numeric(10,7)")
-                        .HasColumnName("latitude");
-
-                    b.Property<decimal?>("Longitude")
-                        .HasColumnType("numeric(10,7)")
-                        .HasColumnName("longitude");
 
                     b.Property<string>("ModerationStatus")
                         .IsRequired()
