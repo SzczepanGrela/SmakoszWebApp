@@ -2151,6 +2151,58 @@ namespace Smakosz.Infrastructure.Migrations
                     b.ToTable("forbidden_words", "system");
                 });
 
+            modelBuilder.Entity("Smakosz.Domain.Entities.System.HomePageCache", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("HeroImageJson")
+                        .HasColumnType("text")
+                        .HasColumnName("hero_image_json");
+
+                    b.Property<string>("PopularCategoriesJson")
+                        .HasColumnType("text")
+                        .HasColumnName("popular_categories_json");
+
+                    b.Property<string>("RecentReviewsJson")
+                        .HasColumnType("text")
+                        .HasColumnName("recent_reviews_json");
+
+                    b.Property<string>("TopRatedDishesJson")
+                        .HasColumnType("text")
+                        .HasColumnName("top_rated_dishes_json");
+
+                    b.Property<string>("TrendingDishesJson")
+                        .HasColumnType("text")
+                        .HasColumnName("trending_dishes_json");
+
+                    b.Property<string>("TrendingRestaurantsJson")
+                        .HasColumnType("text")
+                        .HasColumnName("trending_restaurants_json");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.HasKey("Id")
+                        .HasName("pk_home_page_cache");
+
+                    b.ToTable("home_page_cache", "system");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            UpdatedAt = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified)
+                        });
+                });
+
             modelBuilder.Entity("Smakosz.Domain.Entities.System.JobProgress", b =>
                 {
                     b.Property<long>("ProgressId")

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -14,6 +15,11 @@ public class GetHomeDataHandler : IRequestHandler<GetHomeDataQuery, ErrorOr<Home
 {
     private readonly ISmakoszDbContext _db;
 
+    private static readonly JsonSerializerOptions JsonOpts = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+    };
+
     public GetHomeDataHandler(ISmakoszDbContext db)
     {
         _db = db;
@@ -29,7 +35,57 @@ public class GetHomeDataHandler : IRequestHandler<GetHomeDataQuery, ErrorOr<Home
             TotalReviews = siteStats.TotalReviews
         };
 
-        var trendingRestaurants = await _db.Restaurants
+        var cache = await _db.HomePageCaches.AsNoTracking().FirstOrDefaultAsync(cancellationToken);
+
+        var hasCachedData = cache is not null
+            && cache.TrendingRestaurantsJson is not null
+            && cache.TrendingDishesJson is not null
+            && cache.TopRatedDishesJson is not null
+            && cache.RecentReviewsJson is not null
+            && cache.PopularCategoriesJson is not null;
+
+        List<RestaurantCardDto> trendingRestaurants;
+        List<DishCardDto> trendingDishes;
+        List<DishCardDto> topRatedDishes;
+        List<ReviewCardDto> recentReviews;
+        List<string> popularCategories;
+        HeroImageDto? heroImage;
+
+        if (hasCachedData)
+        {
+            trendingRestaurants = JsonSerializer.Deserialize<List<RestaurantCardDto>>(cache!.TrendingRestaurantsJson!, JsonOpts) ?? [];
+            trendingDishes = JsonSerializer.Deserialize<List<DishCardDto>>(cache.TrendingDishesJson!, JsonOpts) ?? [];
+            topRatedDishes = JsonSerializer.Deserialize<List<DishCardDto>>(cache.TopRatedDishesJson!, JsonOpts) ?? [];
+            recentReviews = JsonSerializer.Deserialize<List<ReviewCardDto>>(cache.RecentReviewsJson!, JsonOpts) ?? [];
+            popularCategories = JsonSerializer.Deserialize<List<string>>(cache.PopularCategoriesJson!, JsonOpts) ?? [];
+            heroImage = cache.HeroImageJson is not null
+                ? JsonSerializer.Deserialize<HeroImageDto>(cache.HeroImageJson, JsonOpts)
+                : null;
+        }
+        else
+        {
+            trendingRestaurants = await QueryTrendingRestaurants(cancellationToken);
+            trendingDishes = await QueryTrendingDishes(cancellationToken);
+            topRatedDishes = await QueryTopRatedDishes(cancellationToken);
+            recentReviews = await QueryRecentReviews(cancellationToken);
+            popularCategories = await QueryPopularCategories(cancellationToken);
+            heroImage = await QueryHeroImage(cancellationToken);
+        }
+
+        return new HomeDataDto
+        {
+            Stats = stats,
+            TrendingRestaurants = trendingRestaurants,
+            TrendingDishes = trendingDishes,
+            TopRatedDishes = topRatedDishes,
+            RecentReviews = recentReviews,
+            PopularCategories = popularCategories,
+            HeroImage = heroImage
+        };
+    }
+
+    private Task<List<RestaurantCardDto>> QueryTrendingRestaurants(CancellationToken ct)
+        => _db.Restaurants
             .AsNoTracking()
             .Include(r => r.City)
             .Where(r => r.Status == RestaurantStatus.Active
@@ -50,9 +106,10 @@ public class GetHomeDataHandler : IRequestHandler<GetHomeDataQuery, ErrorOr<Home
                 ImageBlurhash = r.ImageBlurhash,
                 IsFavorite = false
             })
-            .ToListAsync(cancellationToken);
+            .ToListAsync(ct);
 
-        var trendingDishes = await _db.Dishes
+    private Task<List<DishCardDto>> QueryTrendingDishes(CancellationToken ct)
+        => _db.Dishes
             .AsNoTracking()
             .Include(d => d.Restaurant)
             .Where(d => d.IsAvailable && d.Restaurant != null && d.Restaurant.Status == RestaurantStatus.Active
@@ -76,9 +133,10 @@ public class GetHomeDataHandler : IRequestHandler<GetHomeDataQuery, ErrorOr<Home
                 IsGlutenFree = d.IsGlutenFree,
                 IsSaved = false
             })
-            .ToListAsync(cancellationToken);
+            .ToListAsync(ct);
 
-        var topRatedDishes = await _db.Dishes
+    private Task<List<DishCardDto>> QueryTopRatedDishes(CancellationToken ct)
+        => _db.Dishes
             .AsNoTracking()
             .Include(d => d.Restaurant)
             .Where(d => d.IsAvailable && d.ReviewCount >= 3 && d.Restaurant != null && d.Restaurant.Status == RestaurantStatus.Active
@@ -102,9 +160,10 @@ public class GetHomeDataHandler : IRequestHandler<GetHomeDataQuery, ErrorOr<Home
                 IsGlutenFree = d.IsGlutenFree,
                 IsSaved = false
             })
-            .ToListAsync(cancellationToken);
+            .ToListAsync(ct);
 
-        var recentReviews = await _db.Reviews
+    private Task<List<ReviewCardDto>> QueryRecentReviews(CancellationToken ct)
+        => _db.Reviews
             .AsNoTracking()
             .Include(r => r.User)
             .Include(r => r.Dish)
@@ -141,33 +200,23 @@ public class GetHomeDataHandler : IRequestHandler<GetHomeDataQuery, ErrorOr<Home
                 RestaurantName = r.Restaurant.RestaurantName,
                 RestaurantSlug = r.Restaurant.Slug ?? string.Empty
             })
-            .ToListAsync(cancellationToken);
+            .ToListAsync(ct);
 
-        var popularCategories = await _db.Restaurants
+    private Task<List<string>> QueryPopularCategories(CancellationToken ct)
+        => _db.Restaurants
             .AsNoTracking()
             .Where(r => r.Status == RestaurantStatus.Active && r.CuisineType != null)
             .GroupBy(r => r.CuisineType!)
             .OrderByDescending(g => g.Count())
             .Take(8)
             .Select(g => g.Key)
-            .ToListAsync(cancellationToken);
+            .ToListAsync(ct);
 
-        var heroImage = await _db.MediaAssets
+    private Task<HeroImageDto?> QueryHeroImage(CancellationToken ct)
+        => _db.MediaAssets
             .AsNoTracking()
             .Where(m => m.EntityType == MediaEntityType.Hero && m.ModerationStatus == ContentModerationStatus.Approved)
             .OrderBy(_ => EF.Functions.Random())
             .Select(m => new HeroImageDto { Url = m.Url, Blurhash = m.Blurhash, CreditText = m.CreditText })
-            .FirstOrDefaultAsync(cancellationToken);
-
-        return new HomeDataDto
-        {
-            Stats = stats,
-            TrendingRestaurants = trendingRestaurants,
-            TrendingDishes = trendingDishes,
-            TopRatedDishes = topRatedDishes,
-            RecentReviews = recentReviews,
-            PopularCategories = popularCategories,
-            HeroImage = heroImage
-        };
-    }
+            .FirstOrDefaultAsync(ct);
 }
