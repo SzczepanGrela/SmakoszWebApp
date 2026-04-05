@@ -426,15 +426,8 @@ namespace Smakosz.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("ingredient_id");
 
-                    b.Property<int?>("DishId1")
-                        .HasColumnType("integer")
-                        .HasColumnName("dish_id1");
-
                     b.HasKey("DishId", "IngredientId")
                         .HasName("pk_dish_ingredients");
-
-                    b.HasIndex("DishId1")
-                        .HasDatabaseName("ix_dish_ingredients_dish_id1");
 
                     b.HasIndex("IngredientId")
                         .HasDatabaseName("ix_dish_ingredients_ingredient_id");
@@ -2807,6 +2800,12 @@ namespace Smakosz.Infrastructure.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("worker_node");
 
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("JobId")
                         .HasName("pk_jobs");
 
@@ -3537,16 +3536,11 @@ namespace Smakosz.Infrastructure.Migrations
             modelBuilder.Entity("Smakosz.Domain.Entities.DishIngredient", b =>
                 {
                     b.HasOne("Smakosz.Domain.Entities.Dish", "Dish")
-                        .WithMany()
+                        .WithMany("DishIngredients")
                         .HasForeignKey("DishId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_dish_ingredients_dishes_dish_id");
-
-                    b.HasOne("Smakosz.Domain.Entities.Dish", null)
-                        .WithMany("DishIngredients")
-                        .HasForeignKey("DishId1")
-                        .HasConstraintName("fk_dish_ingredients_dishes_dish_id1");
 
                     b.HasOne("Smakosz.Domain.Entities.Ingredient", "Ingredient")
                         .WithMany()
