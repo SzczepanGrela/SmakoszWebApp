@@ -3409,6 +3409,10 @@ namespace Smakosz.Infrastructure.Migrations
                         .HasColumnType("character varying(45)")
                         .HasColumnName("ip_address");
 
+                    b.Property<bool>("IsRememberMe")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_remember_me");
+
                     b.Property<bool>("IsRevoked")
                         .HasColumnType("boolean")
                         .HasColumnName("is_revoked");
