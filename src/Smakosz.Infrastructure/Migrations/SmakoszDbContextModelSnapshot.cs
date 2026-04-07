@@ -2411,65 +2411,6 @@ namespace Smakosz.Infrastructure.Migrations
                     b.ToTable("moderation_results", "system");
                 });
 
-            modelBuilder.Entity("Smakosz.Domain.Entities.System.RefreshToken", b =>
-                {
-                    b.Property<long>("TokenId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
-                        .HasColumnName("token_id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("TokenId"));
-
-                    b.Property<DateTime?>("CreatedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at")
-                        .HasDefaultValueSql("now()");
-
-                    b.Property<string>("DeviceInfo")
-                        .HasMaxLength(255)
-                        .HasColumnType("character varying(255)")
-                        .HasColumnName("device_info");
-
-                    b.Property<DateTime>("ExpiresAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("expires_at");
-
-                    b.Property<IPAddress>("IpAddress")
-                        .HasColumnType("inet")
-                        .HasColumnName("ip_address");
-
-                    b.Property<DateTime?>("RevokedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("revoked_at");
-
-                    b.Property<string>("TokenHash")
-                        .IsRequired()
-                        .HasMaxLength(128)
-                        .HasColumnType("character varying(128)")
-                        .HasColumnName("token_hash");
-
-                    b.Property<int>("UserId")
-                        .HasColumnType("integer")
-                        .HasColumnName("user_id");
-
-                    b.HasKey("TokenId")
-                        .HasName("pk_refresh_tokens");
-
-                    b.HasIndex("ExpiresAt")
-                        .HasDatabaseName("ix_refresh_tokens_expires_at")
-                        .HasFilter("revoked_at IS NULL");
-
-                    b.HasIndex("TokenHash")
-                        .IsUnique()
-                        .HasDatabaseName("ix_refresh_tokens_token_hash");
-
-                    b.HasIndex("UserId", "RevokedAt")
-                        .HasDatabaseName("ix_refresh_tokens_user_id_revoked_at");
-
-                    b.ToTable("refresh_tokens", "system");
-                });
-
             modelBuilder.Entity("Smakosz.Domain.Entities.System.SecurityLog", b =>
                 {
                     b.Property<long>("LogId")
@@ -3977,18 +3918,6 @@ namespace Smakosz.Infrastructure.Migrations
                         .HasConstraintName("fk_moderation_logs_users_processed_by");
 
                     b.Navigation("ProcessedByUser");
-                });
-
-            modelBuilder.Entity("Smakosz.Domain.Entities.System.RefreshToken", b =>
-                {
-                    b.HasOne("Smakosz.Domain.Entities.User", "User")
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_refresh_tokens_users_user_id");
-
-                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Smakosz.Domain.Entities.System.SecurityLog", b =>
