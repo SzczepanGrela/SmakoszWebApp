@@ -191,6 +191,10 @@ namespace Smakosz.Infrastructure.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("proposed_value");
 
+                    b.Property<DateTime?>("ResponseDeadline")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("response_deadline");
+
                     b.Property<int>("RestaurantId")
                         .HasColumnType("integer")
                         .HasColumnName("restaurant_id");
