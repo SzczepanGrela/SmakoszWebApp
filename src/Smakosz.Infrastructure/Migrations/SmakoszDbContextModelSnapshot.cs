@@ -391,35 +391,6 @@ namespace Smakosz.Infrastructure.Migrations
                     b.ToTable("dishes", (string)null);
                 });
 
-            modelBuilder.Entity("Smakosz.Domain.Entities.DishArchetype", b =>
-                {
-                    b.Property<int>("ArchetypeId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("archetype_id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("ArchetypeId"));
-
-                    b.Property<string>("ArchetypeName")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)")
-                        .HasColumnName("archetype_name");
-
-                    b.Property<DateTime?>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.HasKey("ArchetypeId")
-                        .HasName("pk_dish_archetypes");
-
-                    b.HasIndex("ArchetypeName")
-                        .IsUnique()
-                        .HasDatabaseName("ix_dish_archetypes_archetype_name");
-
-                    b.ToTable("dish_archetypes", (string)null);
-                });
-
             modelBuilder.Entity("Smakosz.Domain.Entities.DishIngredient", b =>
                 {
                     b.Property<int>("DishId")
@@ -492,7 +463,59 @@ namespace Smakosz.Infrastructure.Migrations
                     b.ToTable("dish_tags", (string)null);
                 });
 
-            modelBuilder.Entity("Smakosz.Domain.Entities.DishVariant", b =>
+            modelBuilder.Entity("Smakosz.Domain.Entities.FavoriteRestaurant", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.Property<int>("RestaurantId")
+                        .HasColumnType("integer")
+                        .HasColumnName("restaurant_id");
+
+                    b.Property<DateTime?>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.HasKey("UserId", "RestaurantId")
+                        .HasName("pk_favorite_restaurants");
+
+                    b.HasIndex("RestaurantId")
+                        .HasDatabaseName("ix_favorite_restaurants_restaurant_id");
+
+                    b.ToTable("favorite_restaurants", (string)null);
+                });
+
+            modelBuilder.Entity("Smakosz.Domain.Entities.Generator.DishArchetype", b =>
+                {
+                    b.Property<int>("ArchetypeId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("archetype_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("ArchetypeId"));
+
+                    b.Property<string>("ArchetypeName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("archetype_name");
+
+                    b.Property<DateTime?>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.HasKey("ArchetypeId")
+                        .HasName("pk_dish_archetypes");
+
+                    b.HasIndex("ArchetypeName")
+                        .IsUnique()
+                        .HasDatabaseName("ix_dish_archetypes_archetype_name");
+
+                    b.ToTable("dish_archetypes", (string)null);
+                });
+
+            modelBuilder.Entity("Smakosz.Domain.Entities.Generator.DishVariant", b =>
                 {
                     b.Property<int>("VariantId")
                         .ValueGeneratedOnAdd()
@@ -522,29 +545,6 @@ namespace Smakosz.Infrastructure.Migrations
                         .HasDatabaseName("ix_dish_variants_variant_name_archetype_id");
 
                     b.ToTable("dish_variants", (string)null);
-                });
-
-            modelBuilder.Entity("Smakosz.Domain.Entities.FavoriteRestaurant", b =>
-                {
-                    b.Property<int>("UserId")
-                        .HasColumnType("integer")
-                        .HasColumnName("user_id");
-
-                    b.Property<int>("RestaurantId")
-                        .HasColumnType("integer")
-                        .HasColumnName("restaurant_id");
-
-                    b.Property<DateTime?>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.HasKey("UserId", "RestaurantId")
-                        .HasName("pk_favorite_restaurants");
-
-                    b.HasIndex("RestaurantId")
-                        .HasDatabaseName("ix_favorite_restaurants_restaurant_id");
-
-                    b.ToTable("favorite_restaurants", (string)null);
                 });
 
             modelBuilder.Entity("Smakosz.Domain.Entities.Ingredient", b =>
@@ -3480,7 +3480,7 @@ namespace Smakosz.Infrastructure.Migrations
                         .HasForeignKey("RestaurantId")
                         .HasConstraintName("fk_dishes_restaurants_restaurant_id");
 
-                    b.HasOne("Smakosz.Domain.Entities.DishVariant", "SecretVariant")
+                    b.HasOne("Smakosz.Domain.Entities.Generator.DishVariant", "SecretVariant")
                         .WithMany()
                         .HasForeignKey("SecretVariantId")
                         .HasConstraintName("fk_dishes_dish_variants_secret_variant_id");
@@ -3553,18 +3553,6 @@ namespace Smakosz.Infrastructure.Migrations
                     b.Navigation("Tag");
                 });
 
-            modelBuilder.Entity("Smakosz.Domain.Entities.DishVariant", b =>
-                {
-                    b.HasOne("Smakosz.Domain.Entities.DishArchetype", "Archetype")
-                        .WithMany()
-                        .HasForeignKey("ArchetypeId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_dish_variants_dish_archetypes_archetype_id");
-
-                    b.Navigation("Archetype");
-                });
-
             modelBuilder.Entity("Smakosz.Domain.Entities.FavoriteRestaurant", b =>
                 {
                     b.HasOne("Smakosz.Domain.Entities.Restaurant", "Restaurant")
@@ -3584,6 +3572,18 @@ namespace Smakosz.Infrastructure.Migrations
                     b.Navigation("Restaurant");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Smakosz.Domain.Entities.Generator.DishVariant", b =>
+                {
+                    b.HasOne("Smakosz.Domain.Entities.Generator.DishArchetype", "Archetype")
+                        .WithMany()
+                        .HasForeignKey("ArchetypeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_dish_variants_dish_archetypes_archetype_id");
+
+                    b.Navigation("Archetype");
                 });
 
             modelBuilder.Entity("Smakosz.Domain.Entities.IngredientSuggestion", b =>
