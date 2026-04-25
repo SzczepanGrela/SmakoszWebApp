@@ -1266,10 +1266,9 @@ namespace Smakosz.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
-                    b.Property<string>("CuisineType")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
-                        .HasColumnName("cuisine_type");
+                    b.Property<int?>("CuisineTypeId")
+                        .HasColumnType("integer")
+                        .HasColumnName("cuisine_type_id");
 
                     b.Property<string>("Description")
                         .HasMaxLength(1000)
@@ -1408,8 +1407,8 @@ namespace Smakosz.Infrastructure.Migrations
                     b.HasIndex("CityId")
                         .HasDatabaseName("ix_restaurants_city_id");
 
-                    b.HasIndex("CuisineType")
-                        .HasDatabaseName("ix_restaurants_cuisine_type");
+                    b.HasIndex("CuisineTypeId")
+                        .HasDatabaseName("ix_restaurants_cuisine_type_id");
 
                     b.HasIndex("OwnerId")
                         .HasDatabaseName("ix_restaurants_owner_id");
@@ -3724,6 +3723,12 @@ namespace Smakosz.Infrastructure.Migrations
                         .HasForeignKey("CityId")
                         .HasConstraintName("fk_restaurants_cities_city_id");
 
+                    b.HasOne("Smakosz.Domain.Entities.CuisineType", "Cuisine")
+                        .WithMany()
+                        .HasForeignKey("CuisineTypeId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_restaurants_cuisine_types_cuisine_type_id");
+
                     b.HasOne("Smakosz.Domain.Entities.User", "Owner")
                         .WithMany()
                         .HasForeignKey("OwnerId")
@@ -3731,6 +3736,8 @@ namespace Smakosz.Infrastructure.Migrations
                         .HasConstraintName("fk_restaurants_users_owner_id");
 
                     b.Navigation("City");
+
+                    b.Navigation("Cuisine");
 
                     b.Navigation("Owner");
                 });
