@@ -289,10 +289,6 @@ namespace Smakosz.Infrastructure.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_lactose_free");
 
-                    b.Property<bool>("IsSpicy")
-                        .HasColumnType("boolean")
-                        .HasColumnName("is_spicy");
-
                     b.Property<bool>("IsVegan")
                         .HasColumnType("boolean")
                         .HasColumnName("is_vegan");
