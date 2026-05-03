@@ -147,6 +147,12 @@ namespace Smakosz.Infrastructure.Migrations
                         .HasColumnType("character varying(10)")
                         .HasColumnName("icon");
 
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(50)
