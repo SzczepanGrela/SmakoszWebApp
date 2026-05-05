@@ -1820,6 +1820,52 @@ namespace Smakosz.Infrastructure.Migrations
                     b.ToTable("saved_dishes", (string)null);
                 });
 
+            modelBuilder.Entity("Smakosz.Domain.Entities.SearchAutocomplete", b =>
+                {
+                    b.Property<string>("Icon")
+                        .HasColumnType("text")
+                        .HasColumnName("icon");
+
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ImageBlurhash")
+                        .HasColumnType("text")
+                        .HasColumnName("image_blurhash");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<string>("NameNormalized")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name_normalized");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("integer")
+                        .HasColumnName("priority");
+
+                    b.Property<string>("Slug")
+                        .HasColumnType("text")
+                        .HasColumnName("slug");
+
+                    b.Property<string>("Subtitle")
+                        .HasColumnType("text")
+                        .HasColumnName("subtitle");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("type");
+
+                    b.ToTable((string)null);
+
+                    b.ToView("search_autocomplete", (string)null);
+                });
+
             modelBuilder.Entity("Smakosz.Domain.Entities.SearchHistory", b =>
                 {
                     b.Property<int>("SearchId")
@@ -3008,13 +3054,76 @@ namespace Smakosz.Infrastructure.Migrations
                         .IsDescending(false, true)
                         .HasDatabaseName("ix_tickets_status_priority");
 
+                    b.HasIndex("TicketType", "CreatedAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_tickets_ticket_type_created_at")
+                        .HasFilter("status = 'open'");
+
                     b.HasIndex("TicketType", "ReferenceId")
                         .HasDatabaseName("ix_tickets_ticket_type_reference_id");
 
-                    b.HasIndex("TicketType", "Status")
-                        .HasDatabaseName("ix_tickets_ticket_type_status");
+                    b.HasIndex("TicketType", "Status", "CreatedAt")
+                        .IsDescending(false, false, true)
+                        .HasDatabaseName("ix_tickets_ticket_type_status_created_at");
 
                     b.ToTable("tickets", "system");
+                });
+
+            modelBuilder.Entity("Smakosz.Domain.Entities.System.UserActionLog", b =>
+                {
+                    b.Property<long>("ActionLogId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("action_log_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("ActionLogId"));
+
+                    b.Property<string>("ActionType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("action_type");
+
+                    b.Property<int?>("ActorUserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("actor_user_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("NewValue")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("new_value");
+
+                    b.Property<string>("OldValue")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("old_value");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("ActionLogId")
+                        .HasName("pk_user_action_logs");
+
+                    b.HasIndex("ActorUserId")
+                        .HasDatabaseName("ix_user_action_logs_actor_user_id");
+
+                    b.HasIndex("UserId", "CreatedAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_user_action_logs_user_id_created_at");
+
+                    b.ToTable("user_action_logs", "system");
                 });
 
             modelBuilder.Entity("Smakosz.Domain.Entities.Tag", b =>
@@ -4019,6 +4128,26 @@ namespace Smakosz.Infrastructure.Migrations
                     b.Navigation("Requester");
 
                     b.Navigation("ResolvedByAdmin");
+                });
+
+            modelBuilder.Entity("Smakosz.Domain.Entities.System.UserActionLog", b =>
+                {
+                    b.HasOne("Smakosz.Domain.Entities.User", "Actor")
+                        .WithMany()
+                        .HasForeignKey("ActorUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_user_action_logs_users_actor_user_id");
+
+                    b.HasOne("Smakosz.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_action_logs_users_user_id");
+
+                    b.Navigation("Actor");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Smakosz.Domain.Entities.User", b =>
