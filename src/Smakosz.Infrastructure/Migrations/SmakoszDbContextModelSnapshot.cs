@@ -164,6 +164,10 @@ namespace Smakosz.Infrastructure.Migrations
                     b.HasKey("CuisineTypeId")
                         .HasName("pk_cuisine_types");
 
+                    b.HasIndex("DisplayName")
+                        .IsUnique()
+                        .HasDatabaseName("ix_cuisine_types_display_name");
+
                     b.HasIndex("Name")
                         .IsUnique()
                         .HasDatabaseName("ix_cuisine_types_name");
@@ -1404,6 +1408,10 @@ namespace Smakosz.Infrastructure.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("status");
 
+                    b.Property<int>("ThemeId")
+                        .HasColumnType("integer")
+                        .HasColumnName("theme_id");
+
                     b.Property<decimal?>("TrendingScore")
                         .HasColumnType("numeric(10,4)")
                         .HasColumnName("trending_score");
@@ -1460,6 +1468,9 @@ namespace Smakosz.Infrastructure.Migrations
 
                     b.HasIndex("Status")
                         .HasDatabaseName("ix_restaurants_status");
+
+                    b.HasIndex("ThemeId")
+                        .HasDatabaseName("ix_restaurants_theme_id");
 
                     b.HasIndex("IsVerified", "OwnerId")
                         .HasDatabaseName("ix_restaurants_is_verified_owner_id");
@@ -1679,6 +1690,72 @@ namespace Smakosz.Infrastructure.Migrations
                         .HasDatabaseName("ix_restaurant_tags_tag_id");
 
                     b.ToTable("restaurant_tags", (string)null);
+                });
+
+            modelBuilder.Entity("Smakosz.Domain.Entities.RestaurantTheme", b =>
+                {
+                    b.Property<int>("ThemeId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("theme_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("ThemeId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<int>("CuisineTypeId")
+                        .HasColumnType("integer")
+                        .HasColumnName("cuisine_type_id");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("display_name");
+
+                    b.Property<string>("Icon")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("icon");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Prompt")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("prompt");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("public_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<double>("Weight")
+                        .HasColumnType("double precision")
+                        .HasColumnName("weight");
+
+                    b.HasKey("ThemeId")
+                        .HasName("pk_restaurant_themes");
+
+                    b.HasIndex("CuisineTypeId")
+                        .HasDatabaseName("ix_restaurant_themes_cuisine_type_id");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_restaurant_themes_name");
+
+                    b.ToTable("restaurant_themes", (string)null);
                 });
 
             modelBuilder.Entity("Smakosz.Domain.Entities.Review", b =>
@@ -3923,11 +4000,20 @@ namespace Smakosz.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_restaurants_users_owner_id");
 
+                    b.HasOne("Smakosz.Domain.Entities.RestaurantTheme", "Theme")
+                        .WithMany()
+                        .HasForeignKey("ThemeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_restaurants_restaurant_themes_theme_id");
+
                     b.Navigation("City");
 
                     b.Navigation("Cuisine");
 
                     b.Navigation("Owner");
+
+                    b.Navigation("Theme");
                 });
 
             modelBuilder.Entity("Smakosz.Domain.Entities.RestaurantEditRequest", b =>
@@ -3998,6 +4084,18 @@ namespace Smakosz.Infrastructure.Migrations
                     b.Navigation("Restaurant");
 
                     b.Navigation("Tag");
+                });
+
+            modelBuilder.Entity("Smakosz.Domain.Entities.RestaurantTheme", b =>
+                {
+                    b.HasOne("Smakosz.Domain.Entities.CuisineType", "Cuisine")
+                        .WithMany()
+                        .HasForeignKey("CuisineTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_restaurant_themes_cuisine_types_cuisine_type_id");
+
+                    b.Navigation("Cuisine");
                 });
 
             modelBuilder.Entity("Smakosz.Domain.Entities.Review", b =>
