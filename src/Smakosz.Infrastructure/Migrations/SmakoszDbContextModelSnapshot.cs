@@ -2325,6 +2325,14 @@ namespace Smakosz.Infrastructure.Migrations
                         .HasColumnType("text")
                         .HasColumnName("hero_image_json");
 
+                    b.Property<string>("MostReviewedDishesJson")
+                        .HasColumnType("text")
+                        .HasColumnName("most_reviewed_dishes_json");
+
+                    b.Property<string>("NewestRestaurantsJson")
+                        .HasColumnType("text")
+                        .HasColumnName("newest_restaurants_json");
+
                     b.Property<string>("PopularCategoriesJson")
                         .HasColumnType("text")
                         .HasColumnName("popular_categories_json");
