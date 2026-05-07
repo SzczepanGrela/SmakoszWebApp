@@ -3567,6 +3567,10 @@ namespace Smakosz.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("user_id");
 
+                    b.Property<bool>("EmailSecurity")
+                        .HasColumnType("boolean")
+                        .HasColumnName("email_security");
+
                     b.Property<bool>("PushFollow")
                         .HasColumnType("boolean")
                         .HasColumnName("push_follow");
@@ -3574,6 +3578,10 @@ namespace Smakosz.Infrastructure.Migrations
                     b.Property<bool>("PushLike")
                         .HasColumnType("boolean")
                         .HasColumnName("push_like");
+
+                    b.Property<bool>("PushSecurity")
+                        .HasColumnType("boolean")
+                        .HasColumnName("push_security");
 
                     b.Property<bool>("PushSystem")
                         .HasColumnType("boolean")
