@@ -3252,6 +3252,37 @@ namespace Smakosz.Infrastructure.Migrations
                     b.ToTable("user_action_logs", "system");
                 });
 
+            modelBuilder.Entity("Smakosz.Domain.Entities.System.UserRecommendationCache", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTime>("GeneratedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("generated_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("ModelVersion")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("model_version");
+
+                    b.Property<string>("TopDishIdsJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("top_dish_ids");
+
+                    b.HasKey("UserId")
+                        .HasName("pk_user_recommendation_cache");
+
+                    b.HasIndex("ModelVersion")
+                        .HasDatabaseName("ix_user_rec_cache_model_version");
+
+                    b.ToTable("user_recommendation_cache", "system");
+                });
+
             modelBuilder.Entity("Smakosz.Domain.Entities.Tag", b =>
                 {
                     b.Property<int>("TagId")
@@ -4319,6 +4350,16 @@ namespace Smakosz.Infrastructure.Migrations
                     b.Navigation("Actor");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Smakosz.Domain.Entities.System.UserRecommendationCache", b =>
+                {
+                    b.HasOne("Smakosz.Domain.Entities.User", null)
+                        .WithOne()
+                        .HasForeignKey("Smakosz.Domain.Entities.System.UserRecommendationCache", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_recommendation_cache_users_user_id");
                 });
 
             modelBuilder.Entity("Smakosz.Domain.Entities.User", b =>
