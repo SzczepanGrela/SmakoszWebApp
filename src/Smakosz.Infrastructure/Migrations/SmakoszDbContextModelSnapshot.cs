@@ -19,7 +19,7 @@ namespace Smakosz.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.7")
+                .HasAnnotation("ProductVersion", "10.0.8")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
@@ -2345,6 +2345,22 @@ namespace Smakosz.Infrastructure.Migrations
                         .HasColumnType("text")
                         .HasColumnName("top_rated_dishes_json");
 
+                    b.Property<int>("TotalDishes")
+                        .HasColumnType("integer")
+                        .HasColumnName("total_dishes");
+
+                    b.Property<int>("TotalRestaurants")
+                        .HasColumnType("integer")
+                        .HasColumnName("total_restaurants");
+
+                    b.Property<int>("TotalReviews")
+                        .HasColumnType("integer")
+                        .HasColumnName("total_reviews");
+
+                    b.Property<int>("TotalUsers")
+                        .HasColumnType("integer")
+                        .HasColumnName("total_users");
+
                     b.Property<string>("TrendingDishesJson")
                         .HasColumnType("text")
                         .HasColumnName("trending_dishes_json");
@@ -2368,6 +2384,10 @@ namespace Smakosz.Infrastructure.Migrations
                         new
                         {
                             Id = 1,
+                            TotalDishes = 0,
+                            TotalRestaurants = 0,
+                            TotalReviews = 0,
+                            TotalUsers = 0,
                             UpdatedAt = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified)
                         });
                 });
@@ -2703,89 +2723,6 @@ namespace Smakosz.Infrastructure.Migrations
                         .HasDatabaseName("ix_service_accounts_service_name");
 
                     b.ToTable("service_accounts", "system");
-                });
-
-            modelBuilder.Entity("Smakosz.Domain.Entities.System.SiteStats", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<double>("AvgDishRating")
-                        .HasColumnType("double precision")
-                        .HasColumnName("avg_dish_rating");
-
-                    b.Property<double>("AvgRestaurantFoodScore")
-                        .HasColumnType("double precision")
-                        .HasColumnName("avg_restaurant_food_score");
-
-                    b.Property<string>("MostActiveCity")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
-                        .HasColumnName("most_active_city");
-
-                    b.Property<string>("MostPopularCuisine")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
-                        .HasColumnName("most_popular_cuisine");
-
-                    b.Property<int>("NewUsersThisMonth")
-                        .HasColumnType("integer")
-                        .HasColumnName("new_users_this_month");
-
-                    b.Property<int>("ReviewsThisWeek")
-                        .HasColumnType("integer")
-                        .HasColumnName("reviews_this_week");
-
-                    b.Property<int>("TotalDishes")
-                        .HasColumnType("integer")
-                        .HasColumnName("total_dishes");
-
-                    b.Property<int>("TotalPhotos")
-                        .HasColumnType("integer")
-                        .HasColumnName("total_photos");
-
-                    b.Property<int>("TotalRestaurants")
-                        .HasColumnType("integer")
-                        .HasColumnName("total_restaurants");
-
-                    b.Property<int>("TotalReviews")
-                        .HasColumnType("integer")
-                        .HasColumnName("total_reviews");
-
-                    b.Property<int>("TotalUsers")
-                        .HasColumnType("integer")
-                        .HasColumnName("total_users");
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at")
-                        .HasDefaultValueSql("now()");
-
-                    b.HasKey("Id")
-                        .HasName("pk_site_stats");
-
-                    b.ToTable("site_stats", "system");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            AvgDishRating = 0.0,
-                            AvgRestaurantFoodScore = 0.0,
-                            NewUsersThisMonth = 0,
-                            ReviewsThisWeek = 0,
-                            TotalDishes = 0,
-                            TotalPhotos = 0,
-                            TotalRestaurants = 0,
-                            TotalReviews = 0,
-                            TotalUsers = 0,
-                            UpdatedAt = new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified)
-                        });
                 });
 
             modelBuilder.Entity("Smakosz.Domain.Entities.System.SystemConfig", b =>
