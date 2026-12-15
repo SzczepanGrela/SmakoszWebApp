@@ -69,6 +69,7 @@ jobs:
               - 'src/Smakosz.Domain/**'
               - 'src/Smakosz.Infrastructure/**'
               - 'Smakosz.slnx'
+              - '.dockerignore'
               - 'docker-compose.yml'
               - 'infra/grafana/**'
               - 'infra/prometheus/**'
@@ -79,6 +80,7 @@ jobs:
               - 'src/Smakosz.Client.Shared/**'
               - 'src/Smakosz.Client.Ops/**'
               - 'Smakosz.slnx'
+              - '.dockerignore'
               - 'docker-compose.yml'
               - '.github/workflows/ci-cd.yml'
             orchestrator:
@@ -87,6 +89,7 @@ jobs:
               - 'src/Smakosz.Domain/**'
               - 'src/Smakosz.Infrastructure/**'
               - 'Smakosz.slnx'
+              - '.dockerignore'
               - 'docker-compose.yml'
               - '.github/workflows/ci-cd.yml'
 

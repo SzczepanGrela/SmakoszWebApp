@@ -1,0 +1,11 @@
+.git
+**/bin
+**/obj
+**/TestResults
+.env
+.env.production
+config/*appsettings.json
+src/Smakosz.API/appsettings.json
+src/Smakosz.Orchestrator/appsettings.json
+keys
+**/sixlabors.lic
