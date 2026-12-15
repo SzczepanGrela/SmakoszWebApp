@@ -271,8 +271,10 @@ jobs:
     name: Build & Push RBPI Gateway
     needs: [test-rbpi-gateway, changes]
     if: |
-      (github.event_name == 'workflow_dispatch') ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.rbpi-gateway == 'true')
+      vars.SMAKOSZ_LEGACY_RELEASE_ENABLED == 'true' && (
+        (github.event_name == 'workflow_dispatch') ||
+        (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.rbpi-gateway == 'true')
+      )
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -316,8 +318,10 @@ jobs:
     name: Build & Push GPU Worker
     needs: [test-gpu-worker, changes]
     if: |
-      (github.event_name == 'workflow_dispatch') ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.gpu-worker == 'true')
+      vars.SMAKOSZ_LEGACY_RELEASE_ENABLED == 'true' && (
+        (github.event_name == 'workflow_dispatch') ||
+        (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.gpu-worker == 'true')
+      )
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -355,8 +359,10 @@ jobs:
     name: Build & Push API
     needs: [test-smakosz-unit, test-smakosz-client, test-smakosz-integration, changes]
     if: |
-      (github.event_name == 'workflow_dispatch') ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.api == 'true')
+      vars.SMAKOSZ_LEGACY_RELEASE_ENABLED == 'true' && (
+        (github.event_name == 'workflow_dispatch') ||
+        (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.api == 'true')
+      )
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -394,8 +400,10 @@ jobs:
     name: Build & Push Client
     needs: [test-smakosz-unit, test-smakosz-client, test-smakosz-integration, changes]
     if: |
-      (github.event_name == 'workflow_dispatch') ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.client == 'true')
+      vars.SMAKOSZ_LEGACY_RELEASE_ENABLED == 'true' && (
+        (github.event_name == 'workflow_dispatch') ||
+        (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.client == 'true')
+      )
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -433,8 +441,10 @@ jobs:
     name: Build & Push Orchestrator
     needs: [test-smakosz-unit, test-smakosz-client, test-smakosz-integration, changes]
     if: |
-      (github.event_name == 'workflow_dispatch') ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.orchestrator == 'true')
+      vars.SMAKOSZ_LEGACY_RELEASE_ENABLED == 'true' && (
+        (github.event_name == 'workflow_dispatch') ||
+        (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.orchestrator == 'true')
+      )
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -473,6 +483,7 @@ jobs:
     needs: [build-api, build-client, build-orchestrator]
     if: |
       always() &&
+      vars.SMAKOSZ_LEGACY_RELEASE_ENABLED == 'true' &&
       (needs.build-api.result == 'success' || needs.build-client.result == 'success' || needs.build-orchestrator.result == 'success') &&
       needs.build-api.result != 'failure' && needs.build-api.result != 'cancelled' &&
       needs.build-client.result != 'failure' && needs.build-client.result != 'cancelled' &&
@@ -512,8 +523,10 @@ jobs:
     name: Deploy to RBPI
     needs: [build-rbpi-gateway, changes]
     if: |
-      (github.event_name == 'workflow_dispatch') ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.rbpi-gateway == 'true')
+      vars.SMAKOSZ_LEGACY_RELEASE_ENABLED == 'true' && (
+        (github.event_name == 'workflow_dispatch') ||
+        (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.rbpi-gateway == 'true')
+      )
     runs-on: ubuntu-latest
     concurrency:
       group: deploy-rbpi
