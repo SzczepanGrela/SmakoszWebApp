@@ -2,15 +2,23 @@
 @attribute [Microsoft.AspNetCore.Authorization.Authorize]
 @inject IRecommendationService RecommendationService
 
-<PageTitle>Rekomendacje AI - Smakosz</PageTitle>
+<PageTitle>Rekomendacje - Smakosz</PageTitle>
 
 <div class="container mt-4">
     <div class="mb-4">
-        <h1 class="mb-1"><i class="fa-solid fa-wand-magic-sparkles me-2"></i>Rekomendacje dla Ciebie</h1>
-        <p class="text-muted mb-0">Dania dobrane specjalnie na podstawie Twoich preferencji i recenzji.</p>
+        <h1 class="mb-1">@(MlEnabled == true ? "Rekomendacje dla Ciebie" : "Rekomendacje")</h1>
+        @if (MlEnabled == true)
+        {
+            <p class="text-muted mb-0">Dania dobrane specjalnie na podstawie Twoich preferencji i recenzji.</p>
+        }
     </div>
 
-    @if (_loading)
+    @if (MlEnabled == false)
+    {
+        <p>Spersonalizowane rekomendacje są obecnie niedostępne.</p>
+        <a class="btn btn-primary" href="/search">Przeglądaj dania i restauracje</a>
+    }
+    else if (_loading)
     {
         <LoadingSpinner Text="Generowanie rekomendacji AI..." />
     }
@@ -80,12 +88,20 @@
 </div>
 
 @code {
+    [CascadingParameter(Name = "MlEnabled")]
+    public bool? MlEnabled { get; set; }
+
     private RecommendationsDto? _data;
     private bool _loading = true;
 
-    protected override async Task OnInitializedAsync()
+    private bool _requested;
+
+    protected override async Task OnParametersSetAsync()
     {
-        _loading = true;
+        if (MlEnabled != true || _requested)
+            return;
+
+        _requested = true;
         _data = await RecommendationService.GetRecommendationsAsync();
         _loading = false;
     }

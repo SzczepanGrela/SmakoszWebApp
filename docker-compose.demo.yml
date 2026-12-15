@@ -1,0 +1,13 @@
+services:
+  api:
+    environment:
+      Features__MlEnabled: "false"
+    volumes: !override
+      - ./config/api-appsettings.json:/app/appsettings.json:ro
+      - ./keys:/app/keys:ro
+
+  orchestrator:
+    environment:
+      Features__MlEnabled: "false"
+    volumes: !override
+      - ./config/orchestrator-appsettings.json:/app/appsettings.json:ro

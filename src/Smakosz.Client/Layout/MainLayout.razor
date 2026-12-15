@@ -56,15 +56,18 @@
                         <i class="fa-solid fa-dice me-1"></i>Losowe danie
                     </button>
                 </li>
-                <AuthorizeView>
-                    <Authorized>
-                        <li class="nav-item">
-                            <a class="nav-link" href="/recommendations">
-                                <i class="fa-solid fa-wand-magic-sparkles me-1"></i>Rekomendacje
-                            </a>
-                        </li>
-                    </Authorized>
-                </AuthorizeView>
+                @if (MlEnabled == true)
+                {
+                    <AuthorizeView>
+                        <Authorized>
+                            <li class="nav-item">
+                                <a class="nav-link" href="/recommendations">
+                                    <i class="fa-solid fa-wand-magic-sparkles me-1"></i>Rekomendacje
+                                </a>
+                            </li>
+                        </Authorized>
+                    </AuthorizeView>
+                }
             </ul>
         </div>
     </div>
@@ -103,6 +106,9 @@
 <ConcurrencyConflictModalHost />
 
 @code {
+    [CascadingParameter(Name = "MlEnabled")]
+    public bool? MlEnabled { get; set; }
+
     private IDisposable? _locationChangingRegistration;
 
     protected override void OnInitialized()

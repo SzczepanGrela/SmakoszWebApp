@@ -11,12 +11,22 @@ public class NcfStatusTests : BunitTestBase
     }
 
     [Fact]
+    public async Task DisabledMl_ShowsUnavailableWithoutRequestingModelStatus()
+    {
+        var admin = Services.GetRequiredService<IAdminService>();
+        var cut = RenderComponent<NcfStatus>(parameters => parameters.AddCascadingValue("MlEnabled", false));
+
+        cut.Markup.Should().Contain("Trening i użycie modelu rekomendacji są obecnie niedostępne.");
+        await admin.DidNotReceive().GetNcfStatusAsync();
+    }
+
+    [Fact]
     public void Loading_ShowsSpinner()
     {
         var admin = Services.GetRequiredService<IAdminService>();
         admin.GetNcfStatusAsync().Returns(new TaskCompletionSource<AdminNcfStatusDto?>().Task);
 
-        var cut = RenderComponent<NcfStatus>();
+        var cut = RenderComponent<NcfStatus>(parameters => parameters.AddCascadingValue("MlEnabled", true));
 
         cut.Markup.Should().Contain("Ładowanie statusu NCF");
     }
@@ -44,7 +54,7 @@ public class NcfStatusTests : BunitTestBase
             RecentTrainings = []
         });
 
-        var cut = RenderComponent<NcfStatus>();
+        var cut = RenderComponent<NcfStatus>(parameters => parameters.AddCascadingValue("MlEnabled", true));
 
         cut.Markup.Should().Contain("TAK");
         cut.Markup.Should().Contain("v20260513_004159");
@@ -68,7 +78,7 @@ public class NcfStatusTests : BunitTestBase
             RecentTrainings = []
         });
 
-        var cut = RenderComponent<NcfStatus>();
+        var cut = RenderComponent<NcfStatus>(parameters => parameters.AddCascadingValue("MlEnabled", true));
 
         cut.Markup.Should().Contain("NIE");
         cut.Markup.Should().Contain("Model NCF nie został jeszcze pobrany.");
@@ -94,7 +104,7 @@ public class NcfStatusTests : BunitTestBase
             ]
         });
 
-        var cut = RenderComponent<NcfStatus>();
+        var cut = RenderComponent<NcfStatus>(parameters => parameters.AddCascadingValue("MlEnabled", true));
 
         var rows = cut.FindAll("tbody tr");
         rows.Count.Should().Be(3);

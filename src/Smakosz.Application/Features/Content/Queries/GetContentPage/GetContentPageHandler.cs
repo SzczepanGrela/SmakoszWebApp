@@ -17,7 +17,7 @@ public class GetContentPageHandler : IRequestHandler<GetContentPageQuery, ErrorO
                 <h2>Misja</h2>
                 <p>Wierzymy, że dobre jedzenie buduje wspólnoty. Poprzez transparentny system ocen i recenzji pomagamy mieszkańcom Podkarpacia odkrywać miejsca, które warto odwiedzić, a właścicielom restauracji zrozumieć, co cenią ich goście. Wszystkie opinie pochodzą od prawdziwych użytkowników, a system moderacji dba o to, żeby treści były rzetelne i wolne od manipulacji.</p>
                 <h2>Jak to działa</h2>
-                <p>Zarejestrowani użytkownicy wystawiają recenzje konkretnym daniom, oceniając smak, obsługę, czystość lokalu oraz atmosferę. Każda recenzja przechodzi przez moderację automatyczną oraz ręczną, dzięki czemu w serwisie znajdziesz tylko autentyczne opinie. Restauratorzy mogą zarządzać swoim profilem, dodawać dania, odpowiadać na komentarze i śledzić, co goście mówią o ich kuchni.</p>
+                <p>Zarejestrowani użytkownicy wystawiają recenzje konkretnym daniom, oceniając smak, obsługę, czystość lokalu oraz atmosferę. Treść recenzji podlega moderacji. Restauratorzy mogą zarządzać swoim profilem, dodawać dania, odpowiadać na komentarze i śledzić, co goście mówią o ich kuchni.</p>
                 <h2>Dla kogo</h2>
                 <p>Smakosz powstał dla każdego, kto szuka dobrego jedzenia w regionie. Dla mieszkańców, turystów, studentów i pracowników szukających udanego lunchu. Dla rodzin planujących weekend i par szukających wyjątkowej kolacji. Restauratorom oferujemy darmowe narzędzie do budowania relacji z gośćmi i zwiększania widoczności swojej kuchni.</p>
                 <h2>Region</h2>
@@ -74,7 +74,7 @@ public class GetContentPageHandler : IRequestHandler<GetContentPageQuery, ErrorO
                 <h2>§7 Prawa użytkownika</h2>
                 <p>Neque porro quisquam est, qui dolorem ipsum quia dolor sit amet, consectetur, adipisci velit, sed quia non numquam eius modi tempora incidunt ut labore et dolore magnam aliquam quaerat voluptatem.</p>
                 <h2>§8 Zautomatyzowane podejmowanie decyzji</h2>
-                <p>Ut enim ad minima veniam, quis nostrum exercitationem ullam corporis suscipit laboriosam, nisi ut aliquid ex ea commodi consequatur. Serwis wykorzystuje algorytmy moderacji oraz rekomendacji.</p>
+                <p>Ut enim ad minima veniam, quis nostrum exercitationem ullam corporis suscipit laboriosam, nisi ut aliquid ex ea commodi consequatur. Dostępność automatycznej moderacji i rekomendacji zależy od konfiguracji serwisu.</p>
                 <h2>§9 Pliki cookies</h2>
                 <p>Quis autem vel eum iure reprehenderit qui in ea voluptate velit esse quam nihil molestiae consequatur, vel illum qui dolorem eum fugiat quo voluptas nulla pariatur.</p>
                 <h2>§10 Kontakt</h2>

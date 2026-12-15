@@ -7,7 +7,11 @@
 
 <h2 class="dashboard-title">Status NCF</h2>
 
-@if (_loading)
+@if (MlEnabled == false)
+{
+    <p>Trening i użycie modelu rekomendacji są obecnie niedostępne.</p>
+}
+else if (_loading)
 {
     <LoadingSpinner Text="Ładowanie statusu NCF..." />
 }
@@ -96,11 +100,20 @@ else
 }
 
 @code {
+    [CascadingParameter(Name = "MlEnabled")]
+    public bool? MlEnabled { get; set; }
+
     private AdminNcfStatusDto? _status;
     private bool _loading = true;
 
-    protected override async Task OnInitializedAsync()
+    private bool _requested;
+
+    protected override async Task OnParametersSetAsync()
     {
+        if (MlEnabled != true || _requested)
+            return;
+
+        _requested = true;
         _status = await AdminService.GetNcfStatusAsync();
         _loading = false;
     }
