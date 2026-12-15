@@ -20,4 +20,18 @@ docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d
 
 The base Compose file supports the full thesis setup. Configure the GPU worker, gateway and model storage for that mode.
 
+## Transactional email
+
+The API and orchestrator send mail through Resend over SMTP with STARTTLS on port 587.
+Verify `mail.smakosz.grela.dev` in Resend and create a sending key scoped to that domain.
+Set the key as a secret named `Smtp__Password` for both services in Coolify.
+For Compose, set `SMAKOSZ_SMTP_PASSWORD`.
+The default sender is `no-reply@mail.smakosz.grela.dev`.
+Validate registration, password reset and login with two-factor authentication in a real inbox before switching traffic.
+
+## Releases
+
+The GitHub Actions workflows publish and deploy to the legacy hosts only when the repository variable
+`SMAKOSZ_LEGACY_RELEASE_ENABLED` is set to `true`. Leave it unset when deploying the portfolio demo through Coolify.
+
 See [third-party notices](NOTICE.md) for attribution.

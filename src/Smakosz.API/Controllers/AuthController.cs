@@ -2,6 +2,7 @@ using ErrorOr;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
 using Smakosz.API.Auth;
+using Smakosz.Application.Common.Errors;
 using Smakosz.Application.Features.Auth.Commands.AcceptInvite;
 using Smakosz.Application.Features.Auth.Commands.ForgotPassword;
 using Smakosz.Application.Features.Auth.Commands.Login;
@@ -41,6 +42,18 @@ public class AuthController : ApiController
     public async Task<IActionResult> Login([FromBody] LoginCommand command)
     {
         var result = await _mediator.Send(command);
+        if (!result.IsError)
+        {
+            Response.Headers.CacheControl = "no-store";
+            if (result.Value.PendingTwoFactor is { } pending)
+            {
+                _cookies.WritePendingTwoFactor(Response, pending.Token, pending.ExpiresAt);
+                return ToActionResult<AuthResultDto>(DomainErrors.Auth.TwoFactorRequired);
+            }
+
+            _cookies.ClearPendingTwoFactor(Response);
+        }
+
         return ToSessionResult(result);
     }
 
@@ -88,14 +101,19 @@ public class AuthController : ApiController
     [HttpPost("verify-2fa")]
     public async Task<IActionResult> Verify2fa([FromBody] Verify2faCommand command)
     {
-        var result = await _mediator.Send(command);
+        var token = Request.Cookies[CookieNames.PendingTwoFactor];
+        var result = await _mediator.Send(command with { ChallengeToken = token });
+        if (!result.IsError)
+            _cookies.ClearPendingTwoFactor(Response);
+
         return ToSessionResult(result);
     }
 
     [HttpPost("resend-2fa")]
     public async Task<IActionResult> Resend2fa([FromBody] Resend2faCommand command)
     {
-        var result = await _mediator.Send(command);
+        var token = Request.Cookies[CookieNames.PendingTwoFactor];
+        var result = await _mediator.Send(command with { ChallengeToken = token });
         return ToNoContentResult(result);
     }
 

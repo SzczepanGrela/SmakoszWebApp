@@ -38,7 +38,7 @@ if (mlFeatures.Get<MlFeatureOptions>()?.MlEnabled != false)
     builder.Services.AddInfrastructureRecommendations(builder.Configuration);
 else
     builder.Services.AddSingleton<IRecommendationProvider, Smakosz.Infrastructure.Services.TrendingRecommendationService>();
-builder.Services.AddInfrastructureMessaging(builder.Configuration);
+builder.Services.AddInfrastructureMessaging(builder.Configuration, useStub: builder.Environment.IsEnvironment("E2E"));
 builder.Services.AddInfrastructureExternalServices(builder.Configuration);
 
 if (!builder.Environment.IsEnvironment("Testing"))

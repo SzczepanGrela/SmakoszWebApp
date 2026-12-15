@@ -39,6 +39,9 @@ public static class DomainErrors
         public static readonly Error TwoFactorRequired =
             Error.Forbidden("AUTH_2FA_REQUIRED", "Wymagana weryfikacja dwuetapowa");
 
+        public static readonly Error TwoFactorResendLimited =
+            Error.Validation("AUTH_2FA_RESEND_LIMITED", "Odczekaj minutę przed wysłaniem kodu. Po trzech ponowieniach zaloguj się jeszcze raz.");
+
         public static readonly Error TwoFactorAlreadyEnabled =
             Error.Conflict("AUTH_2FA_ALREADY_ENABLED", "Weryfikacja dwuetapowa jest już włączona");
 

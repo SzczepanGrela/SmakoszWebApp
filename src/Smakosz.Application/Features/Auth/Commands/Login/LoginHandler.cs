@@ -19,12 +19,11 @@ public class LoginHandler : IRequestHandler<LoginCommand, ErrorOr<AuthResultDto>
     private readonly ICurrentUserService _currentUser;
     private readonly ITurnstileService _turnstile;
     private readonly IValidationConfigProvider _config;
-    private readonly IVerificationCodeService _verificationCodeService;
-    private readonly IEmailService _emailService;
+    private readonly ILoginTwoFactorService _twoFactor;
     private readonly IBusinessMetrics _metrics;
     private readonly ISecurityNotificationService _securityNotifications;
 
-    public LoginHandler(ISmakoszDbContext db, IPasswordHasher passwordHasher, IJwtTokenService jwtTokenService, ISessionService sessionService, ICurrentUserService currentUser, ITurnstileService turnstile, IValidationConfigProvider config, IVerificationCodeService verificationCodeService, IEmailService emailService, IBusinessMetrics metrics, ISecurityNotificationService securityNotifications)
+    public LoginHandler(ISmakoszDbContext db, IPasswordHasher passwordHasher, IJwtTokenService jwtTokenService, ISessionService sessionService, ICurrentUserService currentUser, ITurnstileService turnstile, IValidationConfigProvider config, ILoginTwoFactorService twoFactor, IBusinessMetrics metrics, ISecurityNotificationService securityNotifications)
     {
         _db = db;
         _passwordHasher = passwordHasher;
@@ -33,8 +32,7 @@ public class LoginHandler : IRequestHandler<LoginCommand, ErrorOr<AuthResultDto>
         _currentUser = currentUser;
         _turnstile = turnstile;
         _config = config;
-        _verificationCodeService = verificationCodeService;
-        _emailService = emailService;
+        _twoFactor = twoFactor;
         _metrics = metrics;
         _securityNotifications = securityNotifications;
     }
@@ -201,23 +199,13 @@ public class LoginHandler : IRequestHandler<LoginCommand, ErrorOr<AuthResultDto>
 
         if (user.Is2faEnabled)
         {
-            var twoFactorCode = await _verificationCodeService.CreateCodeAsync(
-                user.UserId, VerificationCodeType.TwoFactorAuth,
-                request.RememberMe ? "r" : null,
-                cancellationToken);
-            await _emailService.Send2faCodeAsync(user.Email, twoFactorCode, cancellationToken);
-            _db.EmailLogs.Add(new EmailLog
-            {
-                Type = "TwoFactorAuth",
-                Recipient = user.Email,
-                Subject = "Kod 2FA",
-                Status = "sent",
-                CreatedAt = DateTime.UtcNow,
-                SentAt = DateTime.UtcNow
-            });
-            await _db.SaveChangesAsync(cancellationToken);
+            var pending = await _twoFactor.StartAsync(user, request.RememberMe, cancellationToken);
             _metrics.RecordLogin("2fa_required");
-            return DomainErrors.Auth.TwoFactorRequired;
+            return new AuthResultDto
+            {
+                User = UserProfileDto.FromUser(user),
+                PendingTwoFactor = pending
+            };
         }
 
         var session = await _sessionService.CreateSessionAsync(user.UserId, request.RememberMe, cancellationToken);
@@ -246,16 +234,7 @@ public class LoginHandler : IRequestHandler<LoginCommand, ErrorOr<AuthResultDto>
             RefreshToken = session.Token,
             ExpiresAt = DateTime.UtcNow.AddSeconds(accessTtl),
             RefreshTokenExpiresAt = session.ExpiresAt,
-            User = new UserProfileDto
-            {
-                PublicId = user.PublicId,
-                Slug = user.Slug ?? string.Empty,
-                Username = user.Username,
-                Email = user.Email,
-                AvatarUrl = user.AvatarUrl,
-                Role = user.Role.ToString(),
-                EmailVerified = user.EmailVerified
-            }
+            User = UserProfileDto.FromUser(user)
         };
     }
 
