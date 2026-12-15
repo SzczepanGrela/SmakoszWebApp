@@ -13,6 +13,11 @@
         <h1>@_content.Title</h1>
         <div class="card p-4 mt-3">
             @((MarkupString)_content.Content)
+            @if (MlEnabled == false)
+            {
+                <h2>Dostępność funkcji</h2>
+                <p>W tej wersji Smakosza rekomendacje i automatyczna moderacja AI są niedostępne. Treści podlegają ręcznej moderacji.</p>
+            }
         </div>
         @if (_content.LastUpdated.HasValue)
         {
@@ -22,6 +27,9 @@
 </div>
 
 @code {
+    [CascadingParameter(Name = "MlEnabled")]
+    public bool? MlEnabled { get; set; }
+
     private Smakosz.Client.Models.ContentPageDto? _content;
     private bool _loading = true;
 

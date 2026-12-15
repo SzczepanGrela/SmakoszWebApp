@@ -25,13 +25,19 @@ using Smakosz.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
+var mlFeatures = builder.Configuration.GetSection(MlFeatureOptions.SectionName);
+builder.Services.Configure<MlFeatureOptions>(mlFeatures);
+
 builder.Services.AddApplication();
 builder.Services.AddInfrastructureCore(
     builder.Configuration.GetConnectionString("DefaultConnection")!,
     isE2E: builder.Environment.IsEnvironment("E2E"));
 builder.Services.AddInfrastructureAuth(builder.Configuration);
 builder.Services.AddInfrastructureStorage(builder.Configuration);
-builder.Services.AddInfrastructureRecommendations(builder.Configuration);
+if (mlFeatures.Get<MlFeatureOptions>()?.MlEnabled != false)
+    builder.Services.AddInfrastructureRecommendations(builder.Configuration);
+else
+    builder.Services.AddSingleton<IRecommendationProvider, Smakosz.Infrastructure.Services.TrendingRecommendationService>();
 builder.Services.AddInfrastructureMessaging(builder.Configuration);
 builder.Services.AddInfrastructureExternalServices(builder.Configuration);
 
