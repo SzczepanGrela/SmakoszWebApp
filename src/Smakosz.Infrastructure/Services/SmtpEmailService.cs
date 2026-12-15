@@ -1,27 +1,21 @@
-using System.Net.Http.Json;
+using System.Net;
+using MailKit;
+using MailKit.Net.Smtp;
+using MailKit.Security;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using MimeKit;
+using Smakosz.Application.Common.Errors;
 using Smakosz.Application.Common.Interfaces;
 using Smakosz.Application.Common.Models;
 using Smakosz.Domain.Enums;
 using Smakosz.Infrastructure.Configuration;
 
 namespace Smakosz.Infrastructure.Services;
-public class BrevoEmailService : IEmailService
+
+public class SmtpEmailService(IOptions<SmtpOptions> options, ILogger<SmtpEmailService> logger) : IEmailService
 {
-    private const string ApiUrl = "https://api.brevo.com/v3/smtp/email";
-
-    private readonly HttpClient _httpClient;
-    private readonly BrevoOptions _options;
-    private readonly ILogger<BrevoEmailService> _logger;
-
-    public BrevoEmailService(HttpClient httpClient, BrevoOptions options, ILogger<BrevoEmailService> logger)
-    {
-        _httpClient = httpClient;
-        _options = options;
-        _logger = logger;
-
-        _httpClient.DefaultRequestHeaders.TryAddWithoutValidation("api-key", _options.ApiKey);
-    }
+    private readonly SmtpOptions _options = options.Value;
 
     public Task SendVerificationCodeAsync(string email, string code, CancellationToken ct = default)
         => SendCodeEmailAsync(email, "Kod weryfikacyjny",
@@ -42,8 +36,8 @@ public class BrevoEmailService : IEmailService
     {
         var inner = EmailTemplateBuilder.BuildContentSection(
             "Dzi&#281;kujemy za kontakt!",
-            $"Cze&#347;&#263; {contactName},",
-            $"Otrzymali&#347;my Twoj&#261; wiadomo&#347;&#263; dotycz&#261;c&#261;: <strong>{subject}</strong>",
+            $"Cze&#347;&#263; {WebUtility.HtmlEncode(contactName)},",
+            $"Otrzymali&#347;my Twoj&#261; wiadomo&#347;&#263; dotycz&#261;c&#261;: <strong>{WebUtility.HtmlEncode(subject)}</strong>",
             "Postaramy si&#281; odpowiedzie&#263; jak najszybciej.");
         var html = EmailTemplateBuilder.WrapInLayout(inner);
         return SendAsync(email, "Smakosz - potwierdzenie wiadomości", html, ct);
@@ -53,7 +47,7 @@ public class BrevoEmailService : IEmailService
     {
         var inner = EmailTemplateBuilder.BuildContentSection(
             "Odpowied&#378; na Twoj&#261; wiadomo&#347;&#263;",
-            responseText.Replace("\n", "<br/>"));
+            WebUtility.HtmlEncode(responseText).Replace("\n", "<br/>"));
         var html = EmailTemplateBuilder.WrapInLayout(inner);
         return SendAsync(email, "Smakosz - odpowiedź na Twoją wiadomość", html, ct);
     }
@@ -86,7 +80,7 @@ public class BrevoEmailService : IEmailService
         var roleLabel = role == UserRole.Admin ? "administratora" : "moderatora";
         var encodedEmail = Uri.EscapeDataString(email);
         var link = $"{_options.ClientBaseUrl.TrimEnd('/')}/accept-invite?email={encodedEmail}&code={code}";
-        var inner = EmailTemplateBuilder.BuildInvitationSection(username, roleLabel, link, code);
+        var inner = EmailTemplateBuilder.BuildInvitationSection(WebUtility.HtmlEncode(username), roleLabel, WebUtility.HtmlEncode(link), code);
         var html = EmailTemplateBuilder.WrapInLayout(inner);
         return SendAsync(email, "Smakosz - zaproszenie do zespołu", html, ct);
     }
@@ -136,28 +130,28 @@ public class BrevoEmailService : IEmailService
     public Task SendSecurityNewCountryLoginAsync(string email, string countryCode, string? ipAddress, string? userAgent, DateTime occurredAt, CancellationToken ct = default)
     {
         var when = occurredAt.ToString("dd.MM.yyyy HH:mm");
-        var ipInfo = string.IsNullOrEmpty(ipAddress) ? "" : $" ({ipAddress})";
-        var uaInfo = string.IsNullOrEmpty(userAgent) ? "" : $" u&#380;ywaj&#261;c {userAgent}";
+        var ipInfo = string.IsNullOrEmpty(ipAddress) ? "" : $" ({WebUtility.HtmlEncode(ipAddress)})";
+        var uaInfo = string.IsNullOrEmpty(userAgent) ? "" : $" u&#380;ywaj&#261;c {WebUtility.HtmlEncode(userAgent)}";
         var inner = EmailTemplateBuilder.BuildContentSection(
-            $"Logowanie z nowego kraju ({countryCode})",
+            $"Logowanie z nowego kraju ({WebUtility.HtmlEncode(countryCode)})",
             "Hej,",
-            $"Kto&#347; zalogowa&#322; si&#281; na Twoje konto z {countryCode}{ipInfo} {when}{uaInfo}.",
+            $"Kto&#347; zalogowa&#322; si&#281; na Twoje konto z {WebUtility.HtmlEncode(countryCode)}{ipInfo} {when}{uaInfo}.",
             "Je&#347;li to by&#322;e&#347; Ty (np. podr&oacute;&#380;ujesz, u&#380;ywasz VPN) &mdash; mo&#380;esz zignorowa&#263;. Je&#347;li nie &mdash; natychmiast wyloguj wszystkie sesje i zmie&#324; has&#322;o.",
             BuildSecurityCtaButton());
         var html = EmailTemplateBuilder.WrapInLayout(inner);
-        return SendAsync(email, $"Smakosz - logowanie z nowego kraju ({countryCode})", html, ct);
+        return SendAsync(email, $"Smakosz - logowanie z nowego kraju ({WebUtility.HtmlEncode(countryCode)})", html, ct);
     }
 
     private static string BuildLocationInfo(string? ipAddress, string? countryCode)
     {
         if (string.IsNullOrEmpty(ipAddress)) return "";
-        var country = string.IsNullOrEmpty(countryCode) ? "" : $" ({countryCode})";
-        return $" z adresu IP {ipAddress}{country}";
+        var country = string.IsNullOrEmpty(countryCode) ? "" : $" ({WebUtility.HtmlEncode(countryCode)})";
+        return $" z adresu IP {WebUtility.HtmlEncode(ipAddress)}{country}";
     }
 
     private string BuildSecurityCtaButton()
     {
-        var url = $"{_options.ClientBaseUrl.TrimEnd('/')}/profile/security";
+        var url = WebUtility.HtmlEncode($"{_options.ClientBaseUrl.TrimEnd('/')}/profile/security");
         return $"<a href=\"{url}\" style=\"display:inline-block;padding:10px 20px;background:#B8860B;color:#fff;text-decoration:none;border-radius:6px;\">Zarz&#261;dzaj kontem</a>";
     }
 
@@ -170,23 +164,39 @@ public class BrevoEmailService : IEmailService
 
     private async Task SendAsync(string recipientEmail, string subject, string htmlContent, CancellationToken ct)
     {
-        var payload = new
+        if (string.IsNullOrWhiteSpace(_options.Password)
+            || string.IsNullOrWhiteSpace(_options.Host)
+            || string.IsNullOrWhiteSpace(_options.Username)
+            || _options.Port is < 1 or > 65535
+            || !MailboxAddress.TryParse(_options.SenderEmail, out var sender))
         {
-            sender = new { name = _options.SenderName, email = _options.SenderEmail },
-            to = new[] { new { email = recipientEmail } },
-            subject,
-            htmlContent
-        };
-
-        var response = await _httpClient.PostAsJsonAsync(ApiUrl, payload, ct);
-
-        if (!response.IsSuccessStatusCode)
-        {
-            var body = await response.Content.ReadAsStringAsync(ct);
-            _logger.LogError("Brevo API error {StatusCode}: {Body}", (int)response.StatusCode, body);
-            throw new HttpRequestException($"Brevo API returned {(int)response.StatusCode}");
+            logger.LogWarning("SMTP delivery is not configured");
+            throw new EmailDeliveryException();
         }
 
-        _logger.LogInformation("Email sent to {Email}: {Subject}", recipientEmail, subject);
+        try
+        {
+            using var message = new MimeMessage();
+            message.From.Add(new MailboxAddress(_options.SenderName, sender.Address));
+            message.To.Add(MailboxAddress.Parse(recipientEmail));
+            message.Subject = subject;
+            message.Body = new TextPart("html") { Text = htmlContent };
+
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(TimeSpan.FromSeconds(15));
+            using var client = new SmtpClient();
+            await client.ConnectAsync(_options.Host, _options.Port, SecureSocketOptions.StartTls, timeout.Token);
+            await client.AuthenticateAsync(_options.Username, _options.Password, timeout.Token);
+            var result = await client.SendAsync(new SendRequest(message), timeout.Token);
+            if (result.AcceptedRecipients.Count != 1)
+                throw new EmailDeliveryException();
+        }
+        catch (Exception exception) when (!ct.IsCancellationRequested)
+        {
+            logger.LogWarning("SMTP delivery failed ({FailureKind})", exception.GetType().Name);
+            throw new EmailDeliveryException();
+        }
+
+        logger.LogInformation("Message accepted by SMTP relay");
     }
 }

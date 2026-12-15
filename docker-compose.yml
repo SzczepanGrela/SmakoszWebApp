@@ -28,6 +28,7 @@ services:
         condition: service_healthy
     environment:
       ASPNETCORE_ENVIRONMENT: Production
+      Smtp__Password: ${SMAKOSZ_SMTP_PASSWORD:-}
       ASPNETCORE_URLS: http://+:8080
     volumes:
       - ./config/api-appsettings.json:/app/appsettings.json:ro
@@ -55,6 +56,7 @@ services:
         condition: service_healthy
     environment:
       ASPNETCORE_ENVIRONMENT: Production
+      Smtp__Password: ${SMAKOSZ_SMTP_PASSWORD:-}
       ASPNETCORE_URLS: http://+:8080
     volumes:
       - ./config/orchestrator-appsettings.json:/app/appsettings.json:ro

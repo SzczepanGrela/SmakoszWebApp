@@ -37,7 +37,7 @@ public class T10_FullUserJourneyTest : SmakoszE2ETestBase
             Assert.Fail($"Registration failed: {errorText}");
         }
 
-        // Email verification code is logged by StubEmailService - not accessible from E2E.
+        // The E2E mail stub does not deliver email; the fixture verifies the account directly.
         // Switch to pre-seeded user with verified email for the rest of the journey.
 
         await LoginViaLocalStorageAsync(TestConstants.UserEmail, TestConstants.UserPassword);

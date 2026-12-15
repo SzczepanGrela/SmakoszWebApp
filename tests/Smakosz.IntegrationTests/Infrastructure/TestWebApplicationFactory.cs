@@ -35,7 +35,7 @@ public class TestWebApplicationFactory : WebApplicationFactory<Program>
                 ["Jwt:Issuer"] = TestAuthHelper.JwtIssuer,
                 ["Jwt:Audience"] = TestAuthHelper.JwtAudience,
                 ["CodeHasher:Secret"] = "integration-test-code-hasher-secret-min-32-chars",
-                ["Brevo:ApiKey"] = "",
+                ["Smtp:Password"] = "",
                 ["R2:AccountId"] = "",
                 ["Vapid:PublicKey"] = "",
             };

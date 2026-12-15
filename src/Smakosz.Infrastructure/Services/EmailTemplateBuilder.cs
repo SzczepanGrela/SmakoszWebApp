@@ -1,3 +1,4 @@
+using System.Net;
 using Smakosz.Application.Common.Models;
 
 namespace Smakosz.Infrastructure.Services;
@@ -84,8 +85,8 @@ public static class EmailTemplateBuilder
         var cards = string.Join(
             $"""<hr style="border:none;border-top:1px solid {BrandBackground};margin:16px 0;"/>""",
             items.Select(item => $"""
-                <h3 style="color:{BrandDark};margin:0 0 4px;font-size:16px;">{item.Title}</h3>
-                <p style="color:#333333;margin:0;line-height:1.5;">{item.Message}</p>
+                <h3 style="color:{BrandDark};margin:0 0 4px;font-size:16px;">{WebUtility.HtmlEncode(item.Title)}</h3>
+                <p style="color:#333333;margin:0;line-height:1.5;">{WebUtility.HtmlEncode(item.Message)}</p>
                 """));
 
         return $"""

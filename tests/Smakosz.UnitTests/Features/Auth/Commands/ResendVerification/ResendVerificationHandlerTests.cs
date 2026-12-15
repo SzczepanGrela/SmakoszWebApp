@@ -1,5 +1,6 @@
 using FluentAssertions;
 using NSubstitute;
+using Smakosz.Application.Common.Errors;
 using Smakosz.Application.Common.Interfaces;
 using Smakosz.Application.Features.Auth.Commands.ResendVerification;
 using Smakosz.UnitTests.Common.TestInfrastructure;
@@ -39,6 +40,22 @@ public class ResendVerificationHandlerTests
         result.IsError.Should().BeFalse();
         await _emailService.Received(1).SendVerificationCodeAsync(
             "test@example.com", Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_MailUnavailable_ReturnsGenericSuccessAndRecordsFailure()
+    {
+        var user = new UserBuilder().WithId(1).WithEmail("test@example.com").AsEmailNotVerified().Build();
+        _sets.Users.Add(user);
+        DbContextMockFactory.Refresh(_db, _sets);
+        _emailService.SendVerificationCodeAsync(user.Email, "123456", CancellationToken.None)
+            .Returns(Task.FromException(new EmailDeliveryException()));
+
+        var result = await _handler.Handle(new ResendVerificationCommand(user.Email), CancellationToken.None);
+
+        result.IsError.Should().BeFalse();
+        _sets.EmailLogs.Should().ContainSingle()
+            .Which.Status.Should().Be("failed");
     }
 
     [Fact]
