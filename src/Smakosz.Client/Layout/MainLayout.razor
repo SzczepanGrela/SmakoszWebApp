@@ -15,20 +15,23 @@
         <a class="navbar-brand mx-auto mx-lg-0 me-lg-3 order-lg-1" href="/">
             <i class="fa-solid fa-utensils me-2"></i>Smakosz
         </a>
-        <div class="navbar-actions d-flex align-items-center order-lg-3">
-            <AuthorizeView>
-                <Authorized>
-                    <NotificationBell />
-                    <UserDropdown />
-                </Authorized>
-                <NotAuthorized>
-                    <a class="nav-link" href="/login">
-                        <i class="fa-solid fa-right-to-bracket me-1"></i>Zaloguj
-                    </a>
-                    <a class="btn btn-primary btn-sm ms-2" href="/register">Rejestracja</a>
-                </NotAuthorized>
-            </AuthorizeView>
-        </div>
+        @if (!PortfolioReadOnly)
+        {
+            <div class="navbar-actions d-flex align-items-center order-lg-3">
+                <AuthorizeView>
+                    <Authorized>
+                        <NotificationBell />
+                        <UserDropdown />
+                    </Authorized>
+                    <NotAuthorized>
+                        <a class="nav-link" href="/login">
+                            <i class="fa-solid fa-right-to-bracket me-1"></i>Zaloguj
+                        </a>
+                        <a class="btn btn-primary btn-sm ms-2" href="/register">Rejestracja</a>
+                    </NotAuthorized>
+                </AuthorizeView>
+            </div>
+        }
         <div class="collapse navbar-collapse order-lg-2" id="mainNav">
             <ul class="navbar-nav me-auto">
                 <li class="nav-item">
@@ -56,7 +59,7 @@
                         <i class="fa-solid fa-dice me-1"></i>Losowe danie
                     </button>
                 </li>
-                @if (MlEnabled == true)
+                @if (!PortfolioReadOnly && MlEnabled == true)
                 {
                     <AuthorizeView>
                         <Authorized>
@@ -90,8 +93,11 @@
                     <li><a href="/about" class="text-decoration-none" style="color:var(--text-color);">O nas</a></li>
                     <li><a href="/terms" class="text-decoration-none" style="color:var(--text-color);">Regulamin</a></li>
                     <li><a href="/privacy" class="text-decoration-none" style="color:var(--text-color);">Polityka prywatności</a></li>
-                    <li><a href="/contact" class="text-decoration-none" style="color:var(--text-color);">Kontakt</a></li>
-                    <li><a href="/business/register" class="text-decoration-none" style="color:var(--text-color);">Zaproponuj restaurację</a></li>
+                    @if (!PortfolioReadOnly)
+                    {
+                        <li><a href="/contact" class="text-decoration-none" style="color:var(--text-color);">Kontakt</a></li>
+                        <li><a href="/business/register" class="text-decoration-none" style="color:var(--text-color);">Zaproponuj restaurację</a></li>
+                    }
                 </ul>
             </div>
             <div class="col-12 col-md-4 text-md-end">
@@ -106,6 +112,9 @@
 <ConcurrencyConflictModalHost />
 
 @code {
+    [CascadingParameter(Name = "PortfolioReadOnly")]
+    public bool PortfolioReadOnly { get; set; }
+
     [CascadingParameter(Name = "MlEnabled")]
     public bool? MlEnabled { get; set; }
 

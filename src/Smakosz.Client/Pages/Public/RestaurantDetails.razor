@@ -184,37 +184,43 @@ else
                         </div>
                     }
                     <div class="d-flex gap-2 mt-3">
-                        <AuthorizeView>
-                            <Authorized>
-                                <FavoriteButton IsFavorite="@_restaurant.IsFavorite" OnToggle="ToggleFavorite" />
-                            </Authorized>
-                        </AuthorizeView>
+                        @if (!PortfolioReadOnly)
+                        {
+                            <AuthorizeView>
+                                <Authorized>
+                                    <FavoriteButton IsFavorite="@_restaurant.IsFavorite" OnToggle="ToggleFavorite" />
+                                </Authorized>
+                            </AuthorizeView>
+                        }
                         <ShareButton Url="@Navigation.Uri" Title="@_restaurant.RestaurantName" />
                     </div>
                 </div>
 
-                <AuthorizeView>
-                    <Authorized>
-                        <div class="dish-details-panel mb-4">
-                            <h5 class="mb-3"><i class="fa-solid fa-comment-dots me-2"></i>Akcje</h5>
-                            <div class="d-grid gap-2">
-                                <button class="btn btn-outline-primary btn-sm" @onclick="() => _showCorrectionModal = true">
-                                    <i class="fa-solid fa-pen-to-square me-1"></i>Zaproponuj poprawkę
-                                </button>
-                                <AuthorizeView Roles="Restaurant,Admin" Context="roleCtx">
-                                    <Authorized>
-                                        <button class="btn btn-outline-primary btn-sm" @onclick="() => _showIngredientModal = true">
-                                            <i class="fa-solid fa-seedling me-1"></i>Zaproponuj składnik
-                                        </button>
-                                    </Authorized>
-                                </AuthorizeView>
-                                <button class="btn btn-outline-primary btn-sm" @onclick="() => _showClaimModal = true">
-                                    <i class="fa-solid fa-user-tag me-1"></i>Czy to twoja restauracja?
-                                </button>
+                @if (!PortfolioReadOnly)
+                {
+                    <AuthorizeView>
+                        <Authorized>
+                            <div class="dish-details-panel mb-4">
+                                <h5 class="mb-3"><i class="fa-solid fa-comment-dots me-2"></i>Akcje</h5>
+                                <div class="d-grid gap-2">
+                                    <button class="btn btn-outline-primary btn-sm" @onclick="() => _showCorrectionModal = true">
+                                        <i class="fa-solid fa-pen-to-square me-1"></i>Zaproponuj poprawkę
+                                    </button>
+                                    <AuthorizeView Roles="Restaurant,Admin" Context="roleCtx">
+                                        <Authorized>
+                                            <button class="btn btn-outline-primary btn-sm" @onclick="() => _showIngredientModal = true">
+                                                <i class="fa-solid fa-seedling me-1"></i>Zaproponuj składnik
+                                            </button>
+                                        </Authorized>
+                                    </AuthorizeView>
+                                    <button class="btn btn-outline-primary btn-sm" @onclick="() => _showClaimModal = true">
+                                        <i class="fa-solid fa-user-tag me-1"></i>Czy to twoja restauracja?
+                                    </button>
+                                </div>
                             </div>
-                        </div>
-                    </Authorized>
-                </AuthorizeView>
+                        </Authorized>
+                    </AuthorizeView>
+                }
 
                 @if (_restaurant.OpeningHours.Any())
                 {
@@ -330,6 +336,9 @@ else
 }
 
 @code {
+    [CascadingParameter(Name = "PortfolioReadOnly")]
+    public bool PortfolioReadOnly { get; set; }
+
     [Parameter] public string Slug { get; set; } = default!;
     @inject NavigationManager Navigation
 
