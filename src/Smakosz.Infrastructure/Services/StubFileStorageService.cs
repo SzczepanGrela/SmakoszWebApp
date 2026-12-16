@@ -16,7 +16,7 @@ public class StubFileStorageService : IFileStorageService
         var key = $"{folder}/{fileName}";
         _logger.LogInformation("[Storage Stub] Uploaded {Key} ({Bytes} bytes, {VariantCount} variants)",
             key, file.Length, variants.Count);
-        var url = $"https://assets.smakosz.xyz/{key}";
+        var url = GetPublicUrl(key);
         return Task.FromResult(new FileUploadResult(key, url, null, null, null, null));
     }
 
@@ -29,10 +29,10 @@ public class StubFileStorageService : IFileStorageService
     public Task<string> UploadRawAsync(Stream data, string key, string contentType, CancellationToken ct = default)
     {
         _logger.LogInformation("[Storage Stub] Raw upload {Key} ({ContentType})", key, contentType);
-        return Task.FromResult($"https://stub-cdn.local/{key}");
+        return Task.FromResult(GetPublicUrl(key));
     }
 
-    public string GetPublicUrl(string key) => $"https://assets.smakosz.xyz/{key}";
+    public string GetPublicUrl(string key) => $"https://storage.example.invalid/{key}";
 
     public Task CheckConnectivityAsync(CancellationToken ct) => Task.CompletedTask;
 }

@@ -75,7 +75,7 @@ public class TurnstileResetTests : BunitTestBase
     public async Task Contact_OnSend_ResetsTurnstile()
     {
         var content = Services.GetRequiredService<IContentService>();
-        content.GetContactPageAsync().Returns(new ContactPageDto { Email = "support@smakosz.xyz" });
+        content.GetContactPageAsync().Returns(new ContactPageDto { Email = "support@example.com" });
         content.SendContactMessageAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>())
             .Returns(new ContactMessageResult(true, null));
 

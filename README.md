@@ -48,5 +48,7 @@ Validate registration, password reset and login with two-factor authentication i
 
 The GitHub Actions workflows publish and deploy to the legacy hosts only when the repository variable
 `SMAKOSZ_LEGACY_RELEASE_ENABLED` is set to `true`. Leave it unset when deploying the portfolio demo through Coolify.
+Set the repository variable `SMAKOSZ_LEGACY_FRONTEND_HOST` to the hostname in `CF_ZONE_ID` to enable the legacy cache purge.
+To enable legacy Grafana email alerts, set `GRAFANA_SMTP_ENABLED=true`, `GRAFANA_SMTP_FROM_ADDRESS` and `GRAFANA_ALERT_EMAIL` in the Compose environment alongside the SMTP credentials.
 
 See [third-party notices](NOTICE.md) for attribution.
