@@ -34,7 +34,7 @@ def moderator() -> ImageModerator:
 
 
 def test_download_succeeds_first_attempt(moderator: ImageModerator) -> None:
-    url = "https://assets.smakosz.xyz/photo.jpg"
+    url = "https://assets.example.com/photo.jpg"
     with mock.patch.object(image_moderator.httpx, "get", return_value=_make_png_response()) as get_mock, \
          mock.patch.object(image_moderator.time, "sleep") as sleep_mock:
         img = moderator._download_image(url)
@@ -47,7 +47,7 @@ def test_download_succeeds_first_attempt(moderator: ImageModerator) -> None:
 
 
 def test_download_retries_then_succeeds(moderator: ImageModerator) -> None:
-    url = "https://assets.smakosz.xyz/photo.jpg"
+    url = "https://assets.example.com/photo.jpg"
     side_effects = [
         httpx.ConnectError("SSL: UNEXPECTED_EOF_WHILE_READING"),
         httpx.ConnectError("SSL: UNEXPECTED_EOF_WHILE_READING"),
@@ -66,7 +66,7 @@ def test_download_retries_then_succeeds(moderator: ImageModerator) -> None:
 
 
 def test_download_exhausts_retries_raises_connecterror(moderator: ImageModerator) -> None:
-    url = "https://assets.smakosz.xyz/photo.jpg"
+    url = "https://assets.example.com/photo.jpg"
     with mock.patch.object(image_moderator.httpx, "get", side_effect=httpx.ConnectError("SSL EOF")) as get_mock, \
          mock.patch.object(image_moderator.time, "sleep"):
         with pytest.raises(httpx.ConnectError):
@@ -76,7 +76,7 @@ def test_download_exhausts_retries_raises_connecterror(moderator: ImageModerator
 
 
 def test_download_http_404_raises_valueerror_no_retry(moderator: ImageModerator) -> None:
-    url = "https://assets.smakosz.xyz/missing.jpg"
+    url = "https://assets.example.com/missing.jpg"
     with mock.patch.object(image_moderator.httpx, "get", return_value=_make_png_response(status_code=404)) as get_mock, \
          mock.patch.object(image_moderator.time, "sleep") as sleep_mock:
         with pytest.raises(ValueError, match="404"):
@@ -87,7 +87,7 @@ def test_download_http_404_raises_valueerror_no_retry(moderator: ImageModerator)
 
 
 def test_download_timeout_raises_valueerror_no_retry(moderator: ImageModerator) -> None:
-    url = "https://assets.smakosz.xyz/slow.jpg"
+    url = "https://assets.example.com/slow.jpg"
     with mock.patch.object(image_moderator.httpx, "get", side_effect=httpx.TimeoutException("timed out")) as get_mock, \
          mock.patch.object(image_moderator.time, "sleep") as sleep_mock:
         with pytest.raises(ValueError, match="Timeout"):

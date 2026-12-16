@@ -23,7 +23,7 @@ public class GetContentPageHandler : IRequestHandler<GetContentPageQuery, ErrorO
                 <h2>Region</h2>
                 <p>Skupiamy się na Podkarpaciu — Rzeszowie, Krośnie, Przemyślu, Sanoku, Jaśle i całym województwie. Region ma niezwykle bogatą tradycję kulinarną, która łączy wpływy polskie, ukraińskie, słowackie i żydowskie. Chcemy dokumentować i promować tę różnorodność, zarówno tradycyjne pierogi, jak i nowoczesne restauracje fine dining w Rzeszowie.</p>
                 <h2>Kontakt</h2>
-                <p>Masz pytania, sugestie lub propozycję współpracy? Napisz do nas na kontakt@smakosz.xyz. Chętnie odpowiemy na każdą wiadomość, a opinie naszych użytkowników są dla nas najważniejsze przy planowaniu rozwoju serwisu.</p>
+                <p>Masz pytania, sugestie lub propozycję współpracy? Napisz do nas przez <a href="/contact">formularz kontaktowy</a>. Chętnie odpowiemy na każdą wiadomość, a opinie naszych użytkowników są dla nas najważniejsze przy planowaniu rozwoju serwisu.</p>
                 """,
             LastUpdated = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
         },
@@ -62,7 +62,7 @@ public class GetContentPageHandler : IRequestHandler<GetContentPageQuery, ErrorO
                 <h2>§1 Postanowienia ogólne</h2>
                 <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Niniejszy dokument określa zasady przetwarzania danych osobowych użytkowników serwisu Smakosz.</p>
                 <h2>§2 Administrator danych</h2>
-                <p>Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Kontakt z administratorem danych: admin@smakosz.xyz.</p>
+                <p>Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Z administratorem danych można skontaktować się przez <a href="/contact">formularz kontaktowy</a>.</p>
                 <h2>§3 Zakres przetwarzania danych</h2>
                 <p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Przetwarzamy dane podane przy rejestracji oraz dane techniczne związane z korzystaniem z serwisu.</p>
                 <h2>§4 Cele i podstawy prawne przetwarzania</h2>
@@ -78,7 +78,7 @@ public class GetContentPageHandler : IRequestHandler<GetContentPageQuery, ErrorO
                 <h2>§9 Pliki cookies</h2>
                 <p>Quis autem vel eum iure reprehenderit qui in ea voluptate velit esse quam nihil molestiae consequatur, vel illum qui dolorem eum fugiat quo voluptas nulla pariatur.</p>
                 <h2>§10 Kontakt</h2>
-                <p>At vero eos et accusamus et iusto odio dignissimos ducimus qui blanditiis praesentium voluptatum deleniti atque corrupti quos dolores et quas molestias excepturi sint occaecati cupiditate. Pytania kierować na admin@smakosz.xyz.</p>
+                <p>At vero eos et accusamus et iusto odio dignissimos ducimus qui blanditiis praesentium voluptatum deleniti atque corrupti quos dolores et quas molestias excepturi sint occaecati cupiditate. Pytania można przesłać przez <a href="/contact">formularz kontaktowy</a>.</p>
                 <p class="text-muted small mt-4"><em>Niniejszy dokument ma charakter poglądowy (placeholder lorem ipsum) na potrzeby pracy inżynierskiej.</em></p>
                 """,
             LastUpdated = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
@@ -86,7 +86,7 @@ public class GetContentPageHandler : IRequestHandler<GetContentPageQuery, ErrorO
         ["contact"] = new ContentPageDto
         {
             Title = "Kontakt",
-            Content = "Masz pytania? Napisz do nas na kontakt@smakosz.xyz",
+            Content = """Masz pytania? Napisz do nas przez <a href="/contact">formularz kontaktowy</a>.""",
             LastUpdated = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
         }
     };

@@ -589,9 +589,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Purge frontend Cloudflare cache
+        if: vars.SMAKOSZ_LEGACY_FRONTEND_HOST != ''
+        env:
+          FRONTEND_HOST: ${{ vars.SMAKOSZ_LEGACY_FRONTEND_HOST }}
         run: |
           curl -fsS -X POST \
             "https://api.cloudflare.com/client/v4/zones/${{ secrets.CF_ZONE_ID }}/purge_cache" \
             -H "Authorization: Bearer ${{ secrets.CF_API_TOKEN }}" \
             -H "Content-Type: application/json" \
-            --data '{"hosts":["smakosz.xyz"]}'
+            --data "$(jq -cn --arg host "$FRONTEND_HOST" '{hosts: [$host]}')"
