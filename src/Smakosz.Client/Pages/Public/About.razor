@@ -4,7 +4,18 @@
 <PageTitle>O nas - Smakosz</PageTitle>
 
 <div class="container mt-4">
-    @if (_loading)
+    @if (PortfolioReadOnly)
+    {
+        <h1>O Smakoszu</h1>
+        <div class="card p-4 mt-3">
+            <p>Smakosz powstał jako projekt inżynierski. W publicznej wersji możesz przeglądać przykładowy katalog restauracji i dań z Podkarpacia.</p>
+            @if (MlEnabled == false)
+            {
+                <p class="mb-0">Rekomendacje i automatyczna moderacja AI są niedostępne w tym wdrożeniu.</p>
+            }
+        </div>
+    }
+    else if (_loading)
     {
         <Smakosz.Client.Components.LoadingSpinner />
     }
@@ -27,6 +38,9 @@
 </div>
 
 @code {
+    [CascadingParameter(Name = "PortfolioReadOnly")]
+    public bool PortfolioReadOnly { get; set; }
+
     [CascadingParameter(Name = "MlEnabled")]
     public bool? MlEnabled { get; set; }
 
@@ -35,7 +49,8 @@
 
     protected override async Task OnInitializedAsync()
     {
-        _content = await ContentService.GetAboutPageAsync();
+        if (!PortfolioReadOnly)
+            _content = await ContentService.GetAboutPageAsync();
         _loading = false;
     }
 }

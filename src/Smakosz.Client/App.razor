@@ -2,8 +2,16 @@
 @using Microsoft.AspNetCore.Components.Routing
 @using Microsoft.AspNetCore.Components.WebAssembly.Services
 @inject LazyAssemblyLoader LazyLoader
+@inject NavigationManager Navigation
 @inject Smakosz.Client.Services.IPublicConfigService PublicConfig
 
+@if (_mlEnabled is null)
+{
+    <LoadingSpinner Text="Ładowanie..." />
+}
+else
+{
+<CascadingValue Name="PortfolioReadOnly" Value="_readOnly">
 <CascadingValue Name="MlEnabled" Value="_mlEnabled">
 <CascadingAuthenticationState>
     <Router AppAssembly="@typeof(App).Assembly"
@@ -52,12 +60,16 @@
     </Router>
 </CascadingAuthenticationState>
 </CascadingValue>
+</CascadingValue>
+}
 
 @code {
     private bool? _mlEnabled;
+    private bool _readOnly;
 
     protected override async Task OnInitializedAsync()
     {
+        _readOnly = await PublicConfig.GetBoolAsync("features.read_only", defaultValue: false);
         _mlEnabled = await PublicConfig.GetBoolAsync("features.ml_enabled", defaultValue: false);
     }
 
@@ -65,8 +77,17 @@
 
     private async Task OnNavigateAsync(NavigationContext context)
     {
-        if (context.Path.StartsWith("admin", StringComparison.OrdinalIgnoreCase)
-            && _lazyLoadedAssemblies.Count == 0)
+        var routeRoot = Uri.UnescapeDataString(context.Path.TrimStart('/').Split('/', '?', '#')[0]).ToLowerInvariant();
+        if (_readOnly && routeRoot is "login" or "register" or "forgot-password" or "reset-password"
+            or "verify-email" or "verify-2fa" or "accept-invite" or "contact" or "review"
+            or "business" or "restaurant" or "admin" or "me" or "profile" or "saved"
+            or "recommendations" or "notifications" or "followers" or "following" or "users")
+        {
+            Navigation.NavigateTo("/demo", replace: true);
+            return;
+        }
+
+        if (routeRoot == "admin" && _lazyLoadedAssemblies.Count == 0)
         {
             var assemblies = await LazyLoader.LoadAssembliesAsync(
                 new[] { "Smakosz.Client.Ops.wasm" });

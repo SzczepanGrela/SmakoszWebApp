@@ -4,13 +4,15 @@ Smakosz is an engineering thesis project for discovering and reviewing restauran
 
 ## Portfolio demo
 
-The demo includes restaurant and dish search, popularity rankings, reviews and manual moderation. Personalized recommendations and AI-assisted moderation are unavailable in this deployment.
+[Open the Smakosz demo](https://smakosz.grela.dev/). It is a read-only catalog with sample data, restaurant and dish search, categories, menus and photos. The thesis application also supports accounts, reviews, corrections and moderation. Those workflows, personalized recommendations and AI-assisted moderation are unavailable in the public demo.
 
 The thesis prototype explored Neural Collaborative Filtering in PyTorch and served exported ONNX models through the API. A separate GPU worker ran training and assisted moderation, with a Raspberry Pi gateway for Wake-on-LAN. The pipeline is retained in the source. Continuous training on synthetic interactions offered too little product value to justify dedicated hardware and its operating cost, so the portfolio demo uses the simpler deployment.
 
 ## Deployment modes
 
 The application setting `Features:MlEnabled` controls AI and recommendations. Set `Features__MlEnabled=false` on both the API and orchestrator when configuring the demo in Coolify. The browser reads the setting from the API.
+
+For the public demo, set `Features__ReadOnlyHost=smakosz.grela.dev` on the API. The browser hides account and write actions when it connects through that hostname. Keep the gateway's public write guard enabled too. The UI setting only controls the interface.
 
 Use Docker Compose 2.24.4 or newer for the demo override. It excludes the model mount and Docker socket from the application containers. Use the same setting on every API and orchestrator instance sharing a database. Stop the old orchestrator before changing modes.
 
@@ -42,7 +44,7 @@ Verify `mail.smakosz.grela.dev` in Resend and create a sending key scoped to tha
 Set the key as a secret named `Smtp__Password` for both services in Coolify.
 For Compose, set `SMAKOSZ_SMTP_PASSWORD`.
 The default sender is `no-reply@mail.smakosz.grela.dev`.
-Validate registration, password reset and login with two-factor authentication in a real inbox before switching traffic.
+Validate registration, password reset and login with two-factor authentication in a real inbox before enabling those workflows on any public deployment.
 
 ## Releases
 

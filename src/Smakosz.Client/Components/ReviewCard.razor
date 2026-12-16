@@ -38,20 +38,29 @@
     }
 
     <div class="review-card-footer">
-        <AuthorizeView Roles="User">
-            <Authorized>
-                <button class="review-like-pill @(_isLiked ? "review-like-pill--active" : "")"
-                        @onclick="ToggleLike" @onclick:stopPropagation="true" disabled="@_likeSubmitting">
-                    @if (_isLiked) { <span>&#9829;</span> } else { <span>&#9825;</span> }
-                    <span>@_helpfulCount</span>
-                </button>
-            </Authorized>
-            <NotAuthorized>
-                <span class="review-like-pill" style="cursor:default;">
-                    <span>&#9825;</span> <span>@Review.HelpfulCount</span>
-                </span>
-            </NotAuthorized>
-        </AuthorizeView>
+        @if (PortfolioReadOnly)
+        {
+            <span class="review-like-pill" style="cursor:default;">
+                <span>&#9825;</span> <span>@Review.HelpfulCount</span>
+            </span>
+        }
+        else
+        {
+            <AuthorizeView Roles="User">
+                <Authorized>
+                    <button class="review-like-pill @(_isLiked ? "review-like-pill--active" : "")"
+                            @onclick="ToggleLike" @onclick:stopPropagation="true" disabled="@_likeSubmitting">
+                        @if (_isLiked) { <span>&#9829;</span> } else { <span>&#9825;</span> }
+                        <span>@_helpfulCount</span>
+                    </button>
+                </Authorized>
+                <NotAuthorized>
+                    <span class="review-like-pill" style="cursor:default;">
+                        <span>&#9825;</span> <span>@Review.HelpfulCount</span>
+                    </span>
+                </NotAuthorized>
+            </AuthorizeView>
+        }
         <span>dodano @DateTimeHelper.TimeAgo(Review.CreatedAt ?? DateTime.UtcNow)</span>
     </div>
 </div>
@@ -64,6 +73,9 @@
 }
 
 @code {
+    [CascadingParameter(Name = "PortfolioReadOnly")]
+    public bool PortfolioReadOnly { get; set; }
+
     [Parameter, EditorRequired] public Smakosz.Client.Models.ReviewCardDto Review { get; set; } = default!;
     [Parameter] public bool ShowDish { get; set; } = true;
     [Parameter] public bool ShowRestaurant { get; set; } = true;
