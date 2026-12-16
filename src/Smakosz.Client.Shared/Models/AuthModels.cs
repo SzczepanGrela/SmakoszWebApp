@@ -62,9 +62,9 @@ public class ForgotPasswordRequest
 
 public class ResetPasswordRequest
 {
-    public string Token { get; set; } = default!;
+    public string Email { get; set; } = default!;
+    public string Code { get; set; } = default!;
     public string NewPassword { get; set; } = default!;
-    public string ConfirmPassword { get; set; } = default!;
 }
 
 public class Verify2faRequest
