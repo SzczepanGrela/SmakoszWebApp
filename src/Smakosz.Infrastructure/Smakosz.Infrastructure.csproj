@@ -37,5 +37,8 @@
     <ProjectReference Include="..\Smakosz.Application\Smakosz.Application.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="../Smakosz.Client/wwwroot/favicon-96x96.png" LogicalName="Smakosz.EmailLogo.png" />
+  </ItemGroup>
 
 </Project>

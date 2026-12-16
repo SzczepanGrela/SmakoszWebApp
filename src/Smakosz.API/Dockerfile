@@ -11,6 +11,7 @@ RUN dotnet restore src/Smakosz.API/Smakosz.API.csproj
 COPY src/Smakosz.Domain/ src/Smakosz.Domain/
 COPY src/Smakosz.Application/ src/Smakosz.Application/
 COPY src/Smakosz.Infrastructure/ src/Smakosz.Infrastructure/
+COPY src/Smakosz.Client/wwwroot/favicon-96x96.png src/Smakosz.Client/wwwroot/
 COPY src/Smakosz.API/ src/Smakosz.API/
 RUN dotnet publish src/Smakosz.API/Smakosz.API.csproj -c Release -o /app/publish --no-restore
 
