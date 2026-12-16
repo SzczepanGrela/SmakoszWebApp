@@ -20,6 +20,21 @@ docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d
 
 The base Compose file supports the full thesis setup. Configure the GPU worker, gateway and model storage for that mode.
 
+### Coolify candidate
+
+Use `docker-compose.coolify.yml` in a separate Coolify application. The stack
+uses a fresh PostgreSQL volume and disables ML. It uses a storage stub unless
+an isolated R2 configuration is supplied. Assign the test hostname to `web`
+on port 80. The gateway serves the frontend and `/api` on the same origin.
+Keep the candidate private during acceptance.
+
+Use the three image digests from the **Smakosz portfolio candidate images**
+workflow as `SMAKOSZ_API_IMAGE`, `SMAKOSZ_CLIENT_IMAGE` and
+`SMAKOSZ_ORCHESTRATOR_IMAGE`. Set `SMAKOSZ_BASE_URL` to the full test origin
+and `SMAKOSZ_ALLOWED_HOSTS` to its hostname. Generate independent database,
+JWT, code hashing and readiness credentials for the candidate. Keep keys
+in runtime variables and set the JWT PEM values as multiline secrets.
+
 ## Transactional email
 
 The API and orchestrator send mail through Resend over SMTP with STARTTLS on port 587.
