@@ -10,7 +10,7 @@ public interface IAuthService
     Task<ApiResponse<LoginResponse>> RefreshTokenAsync(string refreshToken);
     Task LogoutAsync();
     Task<ApiResponse<object>> ForgotPasswordAsync(string email, string? turnstileToken = null);
-    Task<ApiResponse<object>> ResetPasswordAsync(string token, string newPassword, string confirmPassword);
+    Task<ApiResponse<object>> ResetPasswordAsync(string email, string code, string newPassword);
     Task<ApiResponse<LoginResponse>> Verify2faAsync(string email, string code);
     Task<ApiResponse<object>> Resend2faAsync(string email);
     Task<ApiResponse<object>> ResendVerificationAsync(string email);

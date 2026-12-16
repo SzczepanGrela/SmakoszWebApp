@@ -46,12 +46,12 @@ public class AuthService : IAuthService
     public Task<ApiResponse<object>> ForgotPasswordAsync(string email, string? turnstileToken = null)
         => _api.PostApiResponseAsync<object>("/api/auth/forgot-password", new ForgotPasswordRequest { Email = email, TurnstileToken = turnstileToken });
 
-    public Task<ApiResponse<object>> ResetPasswordAsync(string token, string newPassword, string confirmPassword)
+    public Task<ApiResponse<object>> ResetPasswordAsync(string email, string code, string newPassword)
         => _api.PostApiResponseAsync<object>("/api/auth/reset-password", new ResetPasswordRequest
         {
-            Token = token,
-            NewPassword = newPassword,
-            ConfirmPassword = confirmPassword
+            Email = email,
+            Code = code,
+            NewPassword = newPassword
         });
 
     public async Task<ApiResponse<LoginResponse>> Verify2faAsync(string email, string code)
