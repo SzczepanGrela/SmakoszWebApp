@@ -11,7 +11,7 @@ public static class EmailTemplateBuilder
     private const string BrandBackground = "#E8DDD0";
     private const string CodeBackground = "#F2EDE6";
 
-    public static string WrapInLayout(string innerHtml)
+    public static string WrapInLayout(string innerHtml, string logoContentId)
     {
         var year = DateTime.UtcNow.Year;
         return $"""
@@ -24,7 +24,7 @@ public static class EmailTemplateBuilder
             <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;">
             <!-- Header -->
             <tr><td style="background-color:{BrandDark};padding:24px;text-align:center;border-radius:12px 12px 0 0;">
-            <img src="https://smakosz.xyz/favicon-96x96.png" alt="Smakosz" width="36" height="36" style="vertical-align:middle;margin-right:10px;" /><span style="font-size:28px;color:{BrandPrimary};font-weight:bold;vertical-align:middle;">Smakosz</span>
+            <img src="cid:{WebUtility.HtmlEncode(logoContentId)}" alt="" width="36" height="36" style="vertical-align:middle;margin-right:10px;" /><span style="font-size:28px;color:{BrandPrimary};font-weight:bold;vertical-align:middle;">Smakosz</span>
             </td></tr>
             <!-- Content -->
             <tr><td style="background-color:#ffffff;padding:32px;border-radius:0 0 12px 12px;">

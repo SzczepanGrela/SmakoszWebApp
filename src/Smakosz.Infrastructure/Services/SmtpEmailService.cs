@@ -5,6 +5,7 @@ using MailKit.Security;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MimeKit;
+using MimeKit.Utils;
 using Smakosz.Application.Common.Errors;
 using Smakosz.Application.Common.Interfaces;
 using Smakosz.Application.Common.Models;
@@ -39,8 +40,7 @@ public class SmtpEmailService(IOptions<SmtpOptions> options, ILogger<SmtpEmailSe
             $"Cze&#347;&#263; {WebUtility.HtmlEncode(contactName)},",
             $"Otrzymali&#347;my Twoj&#261; wiadomo&#347;&#263; dotycz&#261;c&#261;: <strong>{WebUtility.HtmlEncode(subject)}</strong>",
             "Postaramy si&#281; odpowiedzie&#263; jak najszybciej.");
-        var html = EmailTemplateBuilder.WrapInLayout(inner);
-        return SendAsync(email, "Smakosz - potwierdzenie wiadomości", html, ct);
+        return SendAsync(email, "Smakosz - potwierdzenie wiadomości", inner, ct);
     }
 
     public Task SendContactResponseAsync(string email, string responseText, CancellationToken ct = default)
@@ -48,15 +48,13 @@ public class SmtpEmailService(IOptions<SmtpOptions> options, ILogger<SmtpEmailSe
         var inner = EmailTemplateBuilder.BuildContentSection(
             "Odpowied&#378; na Twoj&#261; wiadomo&#347;&#263;",
             WebUtility.HtmlEncode(responseText).Replace("\n", "<br/>"));
-        var html = EmailTemplateBuilder.WrapInLayout(inner);
-        return SendAsync(email, "Smakosz - odpowiedź na Twoją wiadomość", html, ct);
+        return SendAsync(email, "Smakosz - odpowiedź na Twoją wiadomość", inner, ct);
     }
 
     public Task SendNotificationDigestAsync(string email, string subject, IReadOnlyList<NotificationItem> notifications, CancellationToken ct = default)
     {
         var inner = EmailTemplateBuilder.BuildNotificationList(notifications);
-        var html = EmailTemplateBuilder.WrapInLayout(inner);
-        return SendAsync(email, subject, html, ct);
+        return SendAsync(email, subject, inner, ct);
     }
 
     public Task SendAccountDeletionCodeAsync(string email, string code, CancellationToken ct = default)
@@ -71,8 +69,7 @@ public class SmtpEmailService(IOptions<SmtpOptions> options, ILogger<SmtpEmailSe
             "Twoje konto Smakosz zosta&#322;o oznaczone do trwa&#322;ego usuni&#281;cia.",
             "Wszystkie dane zostan&#261; usuni&#281;te po 30 dniach.",
             "Je&#347;li chcesz anulowa&#263; usuni&#281;cie &mdash; skontaktuj si&#281; z administracj&#261;.");
-        var html = EmailTemplateBuilder.WrapInLayout(inner);
-        return SendAsync(email, "Smakosz - konto oznaczone do usunięcia", html, ct);
+        return SendAsync(email, "Smakosz - konto oznaczone do usunięcia", inner, ct);
     }
 
     public Task SendInvitationAsync(string email, string code, string username, UserRole role, CancellationToken ct = default)
@@ -81,8 +78,7 @@ public class SmtpEmailService(IOptions<SmtpOptions> options, ILogger<SmtpEmailSe
         var encodedEmail = Uri.EscapeDataString(email);
         var link = $"{_options.ClientBaseUrl.TrimEnd('/')}/accept-invite?email={encodedEmail}&code={code}";
         var inner = EmailTemplateBuilder.BuildInvitationSection(WebUtility.HtmlEncode(username), roleLabel, WebUtility.HtmlEncode(link), code);
-        var html = EmailTemplateBuilder.WrapInLayout(inner);
-        return SendAsync(email, "Smakosz - zaproszenie do zespołu", html, ct);
+        return SendAsync(email, "Smakosz - zaproszenie do zespołu", inner, ct);
     }
 
     public Task SendSecurityPasswordChangedAsync(string email, string? ipAddress, string? countryCode, DateTime occurredAt, CancellationToken ct = default)
@@ -95,8 +91,7 @@ public class SmtpEmailService(IOptions<SmtpOptions> options, ILogger<SmtpEmailSe
             $"Twoje has&#322;o zosta&#322;o zmienione {when}{fromInfo}.",
             "Je&#347;li to by&#322;e&#347; Ty &mdash; mo&#380;esz zignorowa&#263; t&#281; wiadomo&#347;&#263;. Je&#347;li nie &mdash; kliknij poni&#380;szy link &#380;eby przejrze&#263; aktywne sesje i ponownie zmieni&#263; has&#322;o.",
             BuildSecurityCtaButton());
-        var html = EmailTemplateBuilder.WrapInLayout(inner);
-        return SendAsync(email, "Smakosz - hasło zostało zmienione", html, ct);
+        return SendAsync(email, "Smakosz - hasło zostało zmienione", inner, ct);
     }
 
     public Task SendSecurityTwoFactorDisabledAsync(string email, string? ipAddress, string? countryCode, DateTime occurredAt, CancellationToken ct = default)
@@ -109,8 +104,7 @@ public class SmtpEmailService(IOptions<SmtpOptions> options, ILogger<SmtpEmailSe
             $"Dwusk&#322;adnikowe uwierzytelnianie (2FA) zosta&#322;o wy&#322;&#261;czone na Twoim koncie {when}{fromInfo}.",
             "Bez 2FA wystarczy has&#322;o &#380;eby si&#281; zalogowa&#263;. Je&#347;li to nie Ty &mdash; natychmiast zresetuj has&#322;o i w&#322;&#261;cz 2FA ponownie.",
             BuildSecurityCtaButton());
-        var html = EmailTemplateBuilder.WrapInLayout(inner);
-        return SendAsync(email, "Smakosz - wyłączono dwuskładnikowe uwierzytelnianie", html, ct);
+        return SendAsync(email, "Smakosz - wyłączono dwuskładnikowe uwierzytelnianie", inner, ct);
     }
 
     public Task SendSecurityAccountLockedAsync(string email, int failedAttempts, DateTime lockUntil, string? ipAddress, string? countryCode, CancellationToken ct = default)
@@ -123,8 +117,7 @@ public class SmtpEmailService(IOptions<SmtpOptions> options, ILogger<SmtpEmailSe
             $"Kto&#347; pr&oacute;bowa&#322; si&#281; zalogowa&#263; na Twoje konto {failedAttempts} razy bez sukcesu. Konto jest zablokowane do {until}{fromInfo}.",
             "Je&#347;li to nie Ty pr&oacute;bujesz si&#281; zalogowa&#263; &mdash; natychmiast zmie&#324; has&#322;o.",
             BuildSecurityCtaButton());
-        var html = EmailTemplateBuilder.WrapInLayout(inner);
-        return SendAsync(email, "Smakosz - wykryto próby włamania na Twoje konto", html, ct);
+        return SendAsync(email, "Smakosz - wykryto próby włamania na Twoje konto", inner, ct);
     }
 
     public Task SendSecurityNewCountryLoginAsync(string email, string countryCode, string? ipAddress, string? userAgent, DateTime occurredAt, CancellationToken ct = default)
@@ -138,8 +131,7 @@ public class SmtpEmailService(IOptions<SmtpOptions> options, ILogger<SmtpEmailSe
             $"Kto&#347; zalogowa&#322; si&#281; na Twoje konto z {WebUtility.HtmlEncode(countryCode)}{ipInfo} {when}{uaInfo}.",
             "Je&#347;li to by&#322;e&#347; Ty (np. podr&oacute;&#380;ujesz, u&#380;ywasz VPN) &mdash; mo&#380;esz zignorowa&#263;. Je&#347;li nie &mdash; natychmiast wyloguj wszystkie sesje i zmie&#324; has&#322;o.",
             BuildSecurityCtaButton());
-        var html = EmailTemplateBuilder.WrapInLayout(inner);
-        return SendAsync(email, $"Smakosz - logowanie z nowego kraju ({WebUtility.HtmlEncode(countryCode)})", html, ct);
+        return SendAsync(email, $"Smakosz - logowanie z nowego kraju ({WebUtility.HtmlEncode(countryCode)})", inner, ct);
     }
 
     private static string BuildLocationInfo(string? ipAddress, string? countryCode)
@@ -158,11 +150,10 @@ public class SmtpEmailService(IOptions<SmtpOptions> options, ILogger<SmtpEmailSe
     private Task SendCodeEmailAsync(string email, string subject, string heading, string label, string code, string footer, CancellationToken ct)
     {
         var inner = EmailTemplateBuilder.BuildCodeSection(heading, label, code, footer);
-        var html = EmailTemplateBuilder.WrapInLayout(inner);
-        return SendAsync(email, subject, html, ct);
+        return SendAsync(email, subject, inner, ct);
     }
 
-    private async Task SendAsync(string recipientEmail, string subject, string htmlContent, CancellationToken ct)
+    private async Task SendAsync(string recipientEmail, string subject, string innerHtml, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(_options.Password)
             || string.IsNullOrWhiteSpace(_options.Host)
@@ -180,7 +171,14 @@ public class SmtpEmailService(IOptions<SmtpOptions> options, ILogger<SmtpEmailSe
             message.From.Add(new MailboxAddress(_options.SenderName, sender.Address));
             message.To.Add(MailboxAddress.Parse(recipientEmail));
             message.Subject = subject;
-            message.Body = new TextPart("html") { Text = htmlContent };
+
+            using var logoStream = typeof(SmtpEmailService).Assembly.GetManifestResourceStream("Smakosz.EmailLogo.png")
+                ?? throw new InvalidOperationException("The Smakosz email logo is missing.");
+            var body = new BodyBuilder();
+            var logo = body.LinkedResources.Add("smakosz-logo.png", logoStream, new ContentType("image", "png"));
+            logo.ContentId = MimeUtils.GenerateMessageId();
+            body.HtmlBody = EmailTemplateBuilder.WrapInLayout(innerHtml, logo.ContentId);
+            message.Body = body.ToMessageBody();
 
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(TimeSpan.FromSeconds(15));
