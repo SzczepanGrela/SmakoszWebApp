@@ -4,13 +4,14 @@ using Microsoft.EntityFrameworkCore;
 using Smakosz.Application.Common.Errors;
 using Smakosz.Application.Common.Helpers;
 using Smakosz.Application.Common.Interfaces;
+using Smakosz.Application.Features.Auth.Dtos;
 using Smakosz.Domain.Entities;
 using Smakosz.Domain.Entities.System;
 using Smakosz.Domain.Enums;
 
 namespace Smakosz.Application.Features.Auth.Commands.Register;
 
-public class RegisterHandler : IRequestHandler<RegisterCommand, ErrorOr<Success>>
+public class RegisterHandler : IRequestHandler<RegisterCommand, ErrorOr<PendingRegistration>>
 {
     private readonly ISmakoszDbContext _db;
     private readonly IPasswordHasher _passwordHasher;
@@ -33,7 +34,7 @@ public class RegisterHandler : IRequestHandler<RegisterCommand, ErrorOr<Success>
         _metrics = metrics;
     }
 
-    public async Task<ErrorOr<Success>> Handle(RegisterCommand request, CancellationToken cancellationToken)
+    public async Task<ErrorOr<PendingRegistration>> Handle(RegisterCommand request, CancellationToken cancellationToken)
     {
         if (!await _turnstile.VerifyAsync(request.TurnstileToken ?? string.Empty, cancellationToken))
         {
@@ -123,6 +124,6 @@ public class RegisterHandler : IRequestHandler<RegisterCommand, ErrorOr<Success>
         });
         await _db.SaveChangesAsync(cancellationToken);
         _metrics.RecordRegistration("success");
-        return Result.Success;
+        return new PendingRegistration(user.UserId, user.SecurityStamp);
     }
 }

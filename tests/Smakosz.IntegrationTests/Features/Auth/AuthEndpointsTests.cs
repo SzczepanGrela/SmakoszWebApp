@@ -1,4 +1,6 @@
-﻿using Smakosz.Application.Common.Interfaces;
+﻿using Microsoft.EntityFrameworkCore;
+using Smakosz.Application.Common.Interfaces;
+using Smakosz.Domain.Enums;
 using Smakosz.IntegrationTests.Infrastructure;
 
 namespace Smakosz.IntegrationTests.Features.Auth;
@@ -30,6 +32,81 @@ public class AuthEndpointsTests : IntegrationTestBase
         });
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
+
+    [Fact]
+    public async Task VerifyEmail_InRegistrationBrowser_CreatesSessionOnce()
+    {
+        using var browser = Factory.CreateClient();
+        await RegisterWithKnownCodeAsync(browser);
+        var beforeVerification = await browser.GetAsync("/api/auth/me");
+        beforeVerification.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        var wrongCode = await browser.PostAsJsonAsync("/api/auth/verify-email",
+            new { Email = "nowy@smakosz.test", Code = "654321" });
+        wrongCode.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+
+        var verification = new { Email = "nowy@smakosz.test", Code = "123456" };
+        var response = await browser.PostAsJsonAsync("/api/auth/verify-email", verification);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var result = await DeserializeResponse<AuthResult>(response);
+        result!.AccessToken.Should().BeEmpty();
+        result.RefreshToken.Should().BeEmpty();
+        result.User.Email.Should().Be(verification.Email);
+        (await browser.GetAsync("/api/auth/me")).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var repeated = await browser.PostAsJsonAsync("/api/auth/verify-email", verification);
+        repeated.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await browser.PostAsync("/api/auth/refresh", content: null)).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task VerifyEmail_WithoutRegistrationCookie_VerifiesWithoutSigningIn()
+    {
+        using var registrationBrowser = Factory.CreateClient();
+        using var otherBrowser = Factory.CreateClient();
+        await RegisterWithKnownCodeAsync(registrationBrowser);
+
+        var verification = new { Email = "nowy@smakosz.test", Code = "123456" };
+        var response = await otherBrowser.PostAsJsonAsync("/api/auth/verify-email", verification);
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await otherBrowser.GetAsync("/api/auth/me")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        var repeated = await registrationBrowser.PostAsJsonAsync("/api/auth/verify-email", verification);
+        repeated.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await registrationBrowser.GetAsync("/api/auth/me")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        var login = await otherBrowser.PostAsJsonAsync("/api/auth/login", new
+        {
+            Email = verification.Email,
+            Password = "SecurePass123!",
+            TurnstileToken = "test-token"
+        });
+        login.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    private async Task RegisterWithKnownCodeAsync(HttpClient browser)
+    {
+        var response = await browser.PostAsJsonAsync("/api/auth/register", new
+        {
+            Username = "nowy-uzytkownik",
+            Email = "nowy@smakosz.test",
+            Password = "SecurePass123!",
+            TurnstileToken = "test-token"
+        });
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        response.Headers.GetValues("Set-Cookie").Should().ContainSingle(c =>
+            c.StartsWith("sm_reg=") && c.Contains("httponly", StringComparison.OrdinalIgnoreCase));
+
+        var hasher = Factory.GetService<ICodeHasher>();
+        await Factory.SeedDataAsync(async db =>
+        {
+            var user = await db.Users.SingleAsync(u => u.Email == "nowy@smakosz.test");
+            var code = await db.VerificationCodes.SingleAsync(c =>
+                c.UserId == user.UserId && c.Type == VerificationCodeType.Register);
+            code.CodeHash = hasher.Hash("123456");
+            await db.SaveChangesAsync();
+        });
     }
 
     [Fact]

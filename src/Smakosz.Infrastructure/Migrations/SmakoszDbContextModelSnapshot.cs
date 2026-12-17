@@ -3307,6 +3307,7 @@ namespace Smakosz.Infrastructure.Migrations
                         .HasColumnName("email");
 
                     b.Property<bool>("EmailVerified")
+                        .IsConcurrencyToken()
                         .HasColumnType("boolean")
                         .HasColumnName("email_verified");
 
