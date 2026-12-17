@@ -96,6 +96,7 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
     });
 
 builder.Services.AddScoped<Smakosz.API.Auth.AuthCookieWriter>();
+builder.Services.AddDataProtection();
 
 builder.Services.AddAuthorization(options =>
 {

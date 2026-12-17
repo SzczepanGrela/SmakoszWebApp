@@ -6,7 +6,7 @@ public interface IAuthService
 {
     Task<ApiResponse<LoginResponse>> LoginAsync(LoginRequest request);
     Task<ApiResponse<object>> RegisterAsync(RegisterRequest request);
-    Task<ApiResponse<object>> VerifyEmailAsync(VerifyEmailRequest request);
+    Task<ApiResponse<LoginResponse>> VerifyEmailAsync(VerifyEmailRequest request);
     Task<ApiResponse<LoginResponse>> RefreshTokenAsync(string refreshToken);
     Task LogoutAsync();
     Task<ApiResponse<object>> ForgotPasswordAsync(string email, string? turnstileToken = null);

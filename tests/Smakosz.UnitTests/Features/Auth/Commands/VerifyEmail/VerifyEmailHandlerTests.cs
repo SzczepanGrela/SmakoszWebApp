@@ -19,7 +19,9 @@ public class VerifyEmailHandlerTests
     {
         (_db, _sets) = DbContextMockFactory.Create();
         _codeHasher = Substitute.For<ICodeHasher>();
-        _handler = new VerifyEmailHandler(_db, _codeHasher);
+        _handler = new VerifyEmailHandler(_db, _codeHasher,
+            Substitute.For<IJwtTokenService>(), Substitute.For<ISessionService>(),
+            Substitute.For<ICurrentUserService>(), Substitute.For<IBusinessMetrics>());
     }
 
     [Fact]
@@ -36,6 +38,7 @@ public class VerifyEmailHandlerTests
         var result = await _handler.Handle(command, CancellationToken.None);
 
         result.IsError.Should().BeFalse();
+        result.Value.Should().BeNull();
         user.EmailVerified.Should().BeTrue();
     }
 
@@ -94,5 +97,6 @@ public class VerifyEmailHandlerTests
         var result = await _handler.Handle(command, CancellationToken.None);
 
         result.IsError.Should().BeFalse();
+        result.Value.Should().BeNull();
     }
 }
