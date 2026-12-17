@@ -2,6 +2,9 @@ using ErrorOr;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
 using Smakosz.API.Auth;
+using Smakosz.API.Services;
+using Smakosz.Application.Common.Interfaces;
+using Smakosz.Infrastructure.Configuration;
 using Smakosz.Application.Common.Errors;
 using Smakosz.Application.Features.Auth.Commands.AcceptInvite;
 using Smakosz.Application.Features.Auth.Commands.ForgotPassword;
@@ -92,8 +95,35 @@ public class AuthController : ApiController
     }
 
     [HttpPost("resend-verification")]
-    public async Task<IActionResult> ResendVerification([FromBody] ResendVerificationCommand command)
+    public async Task<IActionResult> ResendVerification(
+        [FromBody] ResendVerificationCommand command,
+        [FromServices] IConfiguration configuration,
+        [FromServices] ITurnstileService turnstile,
+        [FromServices] VerificationResendCooldown cooldown,
+        CancellationToken ct)
     {
+        if (PublicAccounts.IsPublicHost(configuration, Request.Host.Host))
+        {
+            if (!await turnstile.VerifyAsync(command.TurnstileToken ?? string.Empty, ct))
+                return ToNoContentResult((ErrorOr<Success>)DomainErrors.Captcha.VerificationFailed);
+
+            var email = (command.Email ?? string.Empty).Trim().ToLowerInvariant();
+            if (email.Length is 0 or > 254)
+                return NoContent();
+
+            if (!cooldown.TryAcquire(email))
+            {
+                Response.Headers.RetryAfter = "60";
+                return StatusCode(StatusCodes.Status429TooManyRequests, new ApiResponse<object>
+                {
+                    Success = false,
+                    Error = new ApiError { Code = "RATE_LIMIT_EXCEEDED", Message = "Odczekaj minutę przed ponowną wysyłką." }
+                });
+            }
+
+            command = command with { Email = email };
+        }
+
         var result = await _mediator.Send(command);
         return ToNoContentResult(result);
     }

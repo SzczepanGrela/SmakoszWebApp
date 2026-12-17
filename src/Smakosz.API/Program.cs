@@ -57,6 +57,7 @@ builder.Services.AddScoped<IModerationAggregationService, HangfireModerationProx
 builder.Services.AddScoped<ISendSecurityEmailJob, HangfireSendSecurityEmailProxy>();
 
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<VerificationResendCooldown>();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -213,6 +214,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("AllowClient");
+app.UseMiddleware<PublicDemoAccessMiddleware>();
 if (!app.Environment.IsEnvironment("E2E"))
     app.UseRateLimiter();
 app.UseAuthentication();

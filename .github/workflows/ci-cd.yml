@@ -169,7 +169,7 @@ jobs:
     name: Test Smakosz Unit
     needs: [changes]
     if: |
-      (github.event_name == 'workflow_dispatch') ||
+      (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch') ||
       (needs.changes.outputs.api == 'true') ||
       (needs.changes.outputs.client == 'true') ||
       (needs.changes.outputs.orchestrator == 'true')
@@ -204,7 +204,7 @@ jobs:
     name: Test Smakosz Client
     needs: [changes]
     if: |
-      (github.event_name == 'workflow_dispatch') ||
+      (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch') ||
       (needs.changes.outputs.api == 'true') ||
       (needs.changes.outputs.client == 'true') ||
       (needs.changes.outputs.orchestrator == 'true')
@@ -239,7 +239,7 @@ jobs:
     name: Test Smakosz Integration
     needs: [changes]
     if: |
-      (github.event_name == 'workflow_dispatch') ||
+      (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch') ||
       (needs.changes.outputs.api == 'true') ||
       (needs.changes.outputs.client == 'true') ||
       (needs.changes.outputs.orchestrator == 'true')
@@ -275,7 +275,7 @@ jobs:
     needs: [test-rbpi-gateway, changes]
     if: |
       vars.SMAKOSZ_LEGACY_RELEASE_ENABLED == 'true' && (
-        (github.event_name == 'workflow_dispatch') ||
+        (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch') ||
         (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.rbpi-gateway == 'true')
       )
     runs-on: ubuntu-latest
@@ -322,7 +322,7 @@ jobs:
     needs: [test-gpu-worker, changes]
     if: |
       vars.SMAKOSZ_LEGACY_RELEASE_ENABLED == 'true' && (
-        (github.event_name == 'workflow_dispatch') ||
+        (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch') ||
         (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.gpu-worker == 'true')
       )
     runs-on: ubuntu-latest

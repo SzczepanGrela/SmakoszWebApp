@@ -13,6 +13,6 @@ public interface IAuthService
     Task<ApiResponse<object>> ResetPasswordAsync(string email, string code, string newPassword);
     Task<ApiResponse<LoginResponse>> Verify2faAsync(string email, string code);
     Task<ApiResponse<object>> Resend2faAsync(string email);
-    Task<ApiResponse<object>> ResendVerificationAsync(string email);
+    Task<ApiResponse<object>> ResendVerificationAsync(string email, string? turnstileToken = null);
     Task<ApiResponse<object>> AcceptInviteAsync(string email, string code, string newPassword);
 }

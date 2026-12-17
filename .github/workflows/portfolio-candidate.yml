@@ -2,7 +2,7 @@ name: Smakosz portfolio candidate images
 
 on:
   push:
-    branches: [portfolio-demo-optional-ml]
+    branches: [main, portfolio-demo-optional-ml]
   workflow_dispatch:
 
 permissions:

@@ -30,6 +30,10 @@ services:
         condition: service_healthy
     environment:
       <<: *service-environment
+      Features__ReadOnlyHost: ${SMAKOSZ_READ_ONLY_HOST:-}
+      Features__PublicAccountsEnabled: ${SMAKOSZ_PUBLIC_ACCOUNTS_ENABLED:-false}
+      Turnstile__PublicSiteKey: ${SMAKOSZ_PUBLIC_TURNSTILE_SITE_KEY:-}
+      Turnstile__PublicSecretKey: ${SMAKOSZ_PUBLIC_TURNSTILE_SECRET_KEY:-}
       AllowedHosts: ${SMAKOSZ_ALLOWED_HOSTS:?Set the candidate hostname}
       Cors__AllowedOrigins__0: ${SMAKOSZ_BASE_URL:?Set the candidate base URL}
       Jwt__PrivateKey: ${SMAKOSZ_JWT_PRIVATE_KEY:?Set a dedicated JWT signing key}

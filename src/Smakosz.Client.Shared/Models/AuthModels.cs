@@ -81,4 +81,5 @@ public class Resend2faRequest
 public class ResendVerificationRequest
 {
     public string Email { get; set; } = default!;
+    public string? TurnstileToken { get; set; }
 }

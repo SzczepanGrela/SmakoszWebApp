@@ -49,6 +49,17 @@
     private string? _turnstileToken;
     private Smakosz.Client.Components.TurnstileWidget? _turnstileWidget;
 
+    private string GetReturnUrl()
+    {
+        if (string.IsNullOrWhiteSpace(ReturnUrl))
+            return "/";
+
+        return Uri.TryCreate(new Uri(Navigation.BaseUri), ReturnUrl, out var destination)
+            && destination.GetLeftPart(UriPartial.Authority) == new Uri(Navigation.BaseUri).GetLeftPart(UriPartial.Authority)
+            ? destination.AbsoluteUri
+            : "/";
+    }
+
     private async Task HandleLogin()
     {
         _loading = true;
@@ -59,7 +70,7 @@
             var result = await AuthService.LoginAsync(_model);
             if (result.Success)
             {
-                Navigation.NavigateTo(ReturnUrl ?? "/", forceLoad: true);
+                Navigation.NavigateTo(GetReturnUrl(), forceLoad: true);
                 return;
             }
             else if (result.Error?.Code == "AUTH_EMAIL_NOT_VERIFIED")
