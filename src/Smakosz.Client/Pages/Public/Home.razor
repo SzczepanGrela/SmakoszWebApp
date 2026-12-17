@@ -4,6 +4,13 @@
 
 <PageTitle>Smakosz - Znajdź najlepszy smak w mieście</PageTitle>
 
+@if (PortfolioReadOnly)
+{
+    <div class="container mt-3">
+        <p class="alert alert-info mb-3">To katalog demonstracyjny. Dane restauracji i dań służą do prezentacji aplikacji.</p>
+    </div>
+}
+
 @if (_loading)
 {
     <LoadingSpinner Text="Ładowanie..." />
@@ -130,6 +137,9 @@ else if (_data != null)
 }
 
 @code {
+    [CascadingParameter(Name = "PortfolioReadOnly")]
+    public bool PortfolioReadOnly { get; set; }
+
     private Models.HomeDataDto? _data;
     private bool _loading = true;
     private string _searchQuery = "";

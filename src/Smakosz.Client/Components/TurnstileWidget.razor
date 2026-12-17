@@ -5,6 +5,9 @@
 <div id="@_elementId"></div>
 
 @code {
+    [CascadingParameter(Name = "PublicTurnstileSiteKey")]
+    public string? PublicSiteKey { get; set; }
+
     [Parameter] public EventCallback<string> OnVerified { get; set; }
 
     private string _elementId = $"turnstile-{Guid.NewGuid():N}";
@@ -13,7 +16,7 @@
 
     protected override void OnInitialized()
     {
-        _siteKey = Configuration["Turnstile:SiteKey"]
+        _siteKey = PublicSiteKey ?? Configuration["Turnstile:SiteKey"]
             ?? throw new InvalidOperationException("Turnstile:SiteKey is required");
     }
 

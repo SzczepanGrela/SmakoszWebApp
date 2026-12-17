@@ -14,10 +14,14 @@
   "Cors": {
     "AllowedOrigins": [ "https://localhost:5002", "http://localhost:5003" ]
   },
-  "Brevo": {
-    "ApiKey": "<BREVO_API_KEY>",
-    "SenderEmail": "<SENDER_EMAIL>",
-    "SenderName": "<SENDER_NAME>"
+  "Smtp": {
+    "Host": "smtp.resend.com",
+    "Port": 587,
+    "Username": "resend",
+    "Password": "",
+    "SenderEmail": "no-reply@mail.smakosz.grela.dev",
+    "SenderName": "Smakosz",
+    "ClientBaseUrl": "https://smakosz.grela.dev"
   },
   "R2": {
     "AccountId": "<CLOUDFLARE_ACCOUNT_ID>",

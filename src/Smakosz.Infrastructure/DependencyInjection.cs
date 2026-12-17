@@ -112,6 +112,7 @@ public static class DependencyInjection
         services.AddScoped<IPasswordHasher, PasswordHasher>();
         services.AddScoped<IForbiddenWordService, ForbiddenWordService>();
         services.AddScoped<IVerificationCodeService, VerificationCodeService>();
+        services.AddScoped<ILoginTwoFactorService, LoginTwoFactorService>();
         services.AddScoped<ISecurityNotificationService, SecurityNotificationService>();
         services.AddHttpClient<ITurnstileService, TurnstileService>();
 
@@ -166,24 +167,14 @@ public static class DependencyInjection
 
     public static IServiceCollection AddInfrastructureMessaging(
         this IServiceCollection services,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        bool useStub = false)
     {
-        var brevoApiKey = configuration.GetSection(BrevoOptions.SectionName)["ApiKey"];
-        if (!string.IsNullOrEmpty(brevoApiKey))
-        {
-            var brevoOptions = new BrevoOptions
-            {
-                ApiKey = brevoApiKey,
-                SenderEmail = configuration.GetSection(BrevoOptions.SectionName)["SenderEmail"] ?? string.Empty,
-                SenderName = configuration.GetSection(BrevoOptions.SectionName)["SenderName"] ?? string.Empty
-            };
-            services.AddSingleton(brevoOptions);
-            services.AddHttpClient<IEmailService, BrevoEmailService>();
-        }
-        else
-        {
+        services.Configure<SmtpOptions>(configuration.GetSection(SmtpOptions.SectionName));
+        if (useStub)
             services.AddScoped<IEmailService, StubEmailService>();
-        }
+        else
+            services.AddScoped<IEmailService, SmtpEmailService>();
 
         var vapidSection = configuration.GetSection(VapidOptions.SectionName);
         var vapidPublicKey = vapidSection["PublicKey"];

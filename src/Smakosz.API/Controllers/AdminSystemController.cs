@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Options;
+using Smakosz.Infrastructure.Configuration;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
 using Smakosz.Application.Common.Models;
@@ -27,10 +29,12 @@ namespace Smakosz.API.Controllers;
 public class AdminSystemController : ApiController
 {
     private readonly IMediator _mediator;
+    private readonly IOptions<MlFeatureOptions> _mlFeatures;
 
-    public AdminSystemController(IMediator mediator)
+    public AdminSystemController(IMediator mediator, IOptions<MlFeatureOptions> mlFeatures)
     {
         _mediator = mediator;
+        _mlFeatures = mlFeatures;
     }
 
     [HttpGet("system-config")]
@@ -71,6 +75,9 @@ public class AdminSystemController : ApiController
     [HttpPost("jobs")]
     public async Task<IActionResult> CreateJob([FromBody] CreateJobRequest request)
     {
+        if (!_mlFeatures.Value.MlEnabled)
+            return MlUnavailable();
+
         var result = await _mediator.Send(new CreateJobCommand(
             request.Type, request.Priority, request.Payload, request.EntityId, request.EntityType));
         return ToCreatedResult(result);
@@ -79,6 +86,9 @@ public class AdminSystemController : ApiController
     [HttpPost("jobs/{jobId:int}/trigger")]
     public async Task<IActionResult> TriggerJob(int jobId)
     {
+        if (!_mlFeatures.Value.MlEnabled)
+            return MlUnavailable();
+
         var result = await _mediator.Send(new TriggerJobCommand(jobId));
         return ToNoContentResult(result);
     }
@@ -93,6 +103,9 @@ public class AdminSystemController : ApiController
     [HttpPost("ncf-training/schedule")]
     public async Task<IActionResult> ScheduleNcfTraining([FromBody] ScheduleNcfTrainingRequest? request = null)
     {
+        if (!_mlFeatures.Value.MlEnabled)
+            return MlUnavailable();
+
         var command = request is null
             ? new ScheduleNcfTrainingCommand()
             : new ScheduleNcfTrainingCommand(request.Priority);
@@ -103,6 +116,9 @@ public class AdminSystemController : ApiController
     [HttpPost("moderation/aggregate")]
     public async Task<IActionResult> ScheduleModeration()
     {
+        if (!_mlFeatures.Value.MlEnabled)
+            return MlUnavailable();
+
         var result = await _mediator.Send(new ScheduleModerationCommand());
         return ToNoContentResult(result);
     }
@@ -171,6 +187,9 @@ public class AdminSystemController : ApiController
     [HttpGet("ncf")]
     public async Task<IActionResult> GetNcfStatus(CancellationToken ct)
     {
+        if (!_mlFeatures.Value.MlEnabled)
+            return MlUnavailable();
+
         var result = await _mediator.Send(new GetNcfStatusQuery(), ct);
         return ToActionResult(result);
     }
@@ -178,9 +197,14 @@ public class AdminSystemController : ApiController
     [HttpPost("nodes/gpu/wake")]
     public async Task<IActionResult> WakeGpu(CancellationToken ct)
     {
+        if (!_mlFeatures.Value.MlEnabled)
+            return MlUnavailable();
+
         var result = await _mediator.Send(new WakeGpuCommand(), ct);
         return ToActionResult(result);
     }
+    private IActionResult MlUnavailable() =>
+        Problem(statusCode: StatusCodes.Status404NotFound, title: "Funkcje AI są obecnie niedostępne.");
 }
 
 public record UpdateSystemConfigRequest(string Key, string Value);

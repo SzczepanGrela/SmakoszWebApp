@@ -163,11 +163,14 @@
                             <i class="fa-solid fa-clipboard-check me-2"></i>Audyt AI/Mod
                         </a>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link @ActiveClass("/admin/ncf")" href="/admin/ncf">
-                            <i class="fa-solid fa-brain me-2"></i>NCF
-                        </a>
-                    </li>
+                    @if (MlEnabled == true)
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link @ActiveClass("/admin/ncf")" href="/admin/ncf">
+                                <i class="fa-solid fa-brain me-2"></i>NCF
+                            </a>
+                        </li>
+                    }
                     <li class="nav-item">
                         <a class="nav-link @ActiveClass("/admin/jobs")" href="/admin/jobs">
                             <i class="fa-solid fa-clock-rotate-left me-2"></i>Zadania
@@ -317,11 +320,14 @@
                             <i class="fa-solid fa-clipboard-check me-2"></i>Audyt AI/Mod
                         </a>
                     </li>
-                    <li class="nav-item">
-                        <a class="nav-link @ActiveClass("/admin/ncf")" href="/admin/ncf">
-                            <i class="fa-solid fa-brain me-2"></i>NCF
-                        </a>
-                    </li>
+                    @if (MlEnabled == true)
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link @ActiveClass("/admin/ncf")" href="/admin/ncf">
+                                <i class="fa-solid fa-brain me-2"></i>NCF
+                            </a>
+                        </li>
+                    }
                     <li class="nav-item">
                         <a class="nav-link @ActiveClass("/admin/jobs")" href="/admin/jobs">
                             <i class="fa-solid fa-clock-rotate-left me-2"></i>Zadania
@@ -341,6 +347,9 @@
 <ConfirmModalHost />
 
 @code {
+    [CascadingParameter(Name = "MlEnabled")]
+    public bool? MlEnabled { get; set; }
+
     private static readonly string[] DictionaryPaths =
     {
         "/admin/cities",

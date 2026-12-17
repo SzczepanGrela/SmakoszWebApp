@@ -2,6 +2,7 @@ using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
 using Npgsql;
+using Smakosz.Application.Common.Errors;
 
 namespace Smakosz.API.Common;
 
@@ -56,6 +57,20 @@ public class ExceptionHandlingMiddleware
                 {
                     Code = "CONCURRENCY_CONFLICT",
                     Message = "Obiekt został zmodyfikowany przez innego użytkownika. Odśwież dane i spróbuj ponownie."
+                }
+            });
+        }
+        catch (EmailDeliveryException)
+        {
+            context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+            context.Response.Headers.RetryAfter = "60";
+            await context.Response.WriteAsJsonAsync(new ApiResponse<object>
+            {
+                Success = false,
+                Error = new ApiError
+                {
+                    Code = "EMAIL_DELIVERY_UNAVAILABLE",
+                    Message = "Wysyłka e-mail jest chwilowo niedostępna. Spróbuj ponownie za minutę."
                 }
             });
         }

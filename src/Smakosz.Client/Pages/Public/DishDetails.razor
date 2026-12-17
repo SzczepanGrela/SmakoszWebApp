@@ -36,11 +36,14 @@ else
                             </a>
                         }
                     </div>
-                    <AuthorizeView>
-                        <Authorized>
-                            <SaveDishButton IsSaved="@_dish.IsSaved" OnToggle="ToggleSaveDish" />
-                        </Authorized>
-                    </AuthorizeView>
+                    @if (!PortfolioReadOnly)
+                    {
+                        <AuthorizeView>
+                            <Authorized>
+                                <SaveDishButton IsSaved="@_dish.IsSaved" OnToggle="ToggleSaveDish" />
+                            </Authorized>
+                        </AuthorizeView>
+                    }
                 </div>
 
                 <div class="d-flex flex-wrap gap-3 mb-4 align-items-center">
@@ -187,13 +190,16 @@ else
                             {
                                 <SortDropdown CurrentSort="@_sortBy" Options="@_reviewSortOptions" OnSortChange="ChangeReviewSort" />
                             }
-                            <AuthorizeView Roles="User">
-                                <Authorized>
-                                    <a href="/review/add?dish=@Slug" class="btn btn-primary btn-sm">
-                                        <i class="fa-solid fa-pen me-1"></i>Ocen to danie
-                                    </a>
-                                </Authorized>
-                            </AuthorizeView>
+                            @if (!PortfolioReadOnly)
+                            {
+                                <AuthorizeView Roles="User">
+                                    <Authorized>
+                                        <a href="/review/add?dish=@Slug" class="btn btn-primary btn-sm">
+                                            <i class="fa-solid fa-pen me-1"></i>Ocen to danie
+                                        </a>
+                                    </Authorized>
+                                </AuthorizeView>
+                            }
                         </div>
                     </div>
 
@@ -201,14 +207,14 @@ else
                     {
                         @foreach (var review in _reviews.Data)
                         {
-                            <ReviewCard Review="@review" ShowDish="false" ShowRestaurant="false" ShowActions="true" />
+                            <ReviewCard Review="@review" ShowDish="false" ShowRestaurant="false" ShowActions="@(!PortfolioReadOnly)" />
                         }
                         <Pagination Info="@_reviews.Pagination" OnPageChange="LoadReviewPage" />
                     }
                     else
                     {
                         <EmptyState Icon="fa-solid fa-comments" Title="Brak recenzji"
-                                    Description="Bądź pierwszym, który oceni to danie!" />
+                                    Description="@(PortfolioReadOnly ? null : "Bądź pierwszym, który oceni to danie!")" />
                     }
                 </div>
             </div>
@@ -217,6 +223,9 @@ else
 }
 
 @code {
+    [CascadingParameter(Name = "PortfolioReadOnly")]
+    public bool PortfolioReadOnly { get; set; }
+
     [Parameter] public string Slug { get; set; } = default!;
     [SupplyParameterFromQuery(Name = "fromRandom")] public bool FromRandom { get; set; }
     @inject NavigationManager Navigation

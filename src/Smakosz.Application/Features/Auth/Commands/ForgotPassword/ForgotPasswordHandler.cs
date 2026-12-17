@@ -39,17 +39,27 @@ public class ForgotPasswordHandler : IRequestHandler<ForgotPasswordCommand, Erro
 
         var code = await _verificationCodeService.CreateCodeAsync(user.UserId, VerificationCodeType.ResetPassword, cancellationToken);
 
-        await _emailService.SendPasswordResetAsync(user.Email, code, cancellationToken);
-
-        _db.EmailLogs.Add(new EmailLog
+        var log = new EmailLog
         {
             Type = "PasswordReset",
             Recipient = user.Email,
             Subject = "Reset hasła",
-            Status = "sent",
-            CreatedAt = DateTime.UtcNow,
-            SentAt = DateTime.UtcNow
-        });
+            CreatedAt = DateTime.UtcNow
+        };
+
+        try
+        {
+            await _emailService.SendPasswordResetAsync(user.Email, code, cancellationToken);
+            log.Status = "sent";
+            log.SentAt = DateTime.UtcNow;
+        }
+        catch (EmailDeliveryException exception)
+        {
+            log.Status = "failed";
+            log.ErrorMessage = exception.Message;
+        }
+
+        _db.EmailLogs.Add(log);
         await _db.SaveChangesAsync(cancellationToken);
 
         return Result.Success;

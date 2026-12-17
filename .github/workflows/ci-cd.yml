@@ -69,6 +69,7 @@ jobs:
               - 'src/Smakosz.Domain/**'
               - 'src/Smakosz.Infrastructure/**'
               - 'Smakosz.slnx'
+              - '.dockerignore'
               - 'docker-compose.yml'
               - 'infra/grafana/**'
               - 'infra/prometheus/**'
@@ -79,6 +80,7 @@ jobs:
               - 'src/Smakosz.Client.Shared/**'
               - 'src/Smakosz.Client.Ops/**'
               - 'Smakosz.slnx'
+              - '.dockerignore'
               - 'docker-compose.yml'
               - '.github/workflows/ci-cd.yml'
             orchestrator:
@@ -87,6 +89,7 @@ jobs:
               - 'src/Smakosz.Domain/**'
               - 'src/Smakosz.Infrastructure/**'
               - 'Smakosz.slnx'
+              - '.dockerignore'
               - 'docker-compose.yml'
               - '.github/workflows/ci-cd.yml'
 
@@ -166,7 +169,7 @@ jobs:
     name: Test Smakosz Unit
     needs: [changes]
     if: |
-      (github.event_name == 'workflow_dispatch') ||
+      (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch') ||
       (needs.changes.outputs.api == 'true') ||
       (needs.changes.outputs.client == 'true') ||
       (needs.changes.outputs.orchestrator == 'true')
@@ -201,7 +204,7 @@ jobs:
     name: Test Smakosz Client
     needs: [changes]
     if: |
-      (github.event_name == 'workflow_dispatch') ||
+      (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch') ||
       (needs.changes.outputs.api == 'true') ||
       (needs.changes.outputs.client == 'true') ||
       (needs.changes.outputs.orchestrator == 'true')
@@ -236,7 +239,7 @@ jobs:
     name: Test Smakosz Integration
     needs: [changes]
     if: |
-      (github.event_name == 'workflow_dispatch') ||
+      (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch') ||
       (needs.changes.outputs.api == 'true') ||
       (needs.changes.outputs.client == 'true') ||
       (needs.changes.outputs.orchestrator == 'true')
@@ -271,8 +274,10 @@ jobs:
     name: Build & Push RBPI Gateway
     needs: [test-rbpi-gateway, changes]
     if: |
-      (github.event_name == 'workflow_dispatch') ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.rbpi-gateway == 'true')
+      vars.SMAKOSZ_LEGACY_RELEASE_ENABLED == 'true' && (
+        (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch') ||
+        (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.rbpi-gateway == 'true')
+      )
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -316,8 +321,10 @@ jobs:
     name: Build & Push GPU Worker
     needs: [test-gpu-worker, changes]
     if: |
-      (github.event_name == 'workflow_dispatch') ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.gpu-worker == 'true')
+      vars.SMAKOSZ_LEGACY_RELEASE_ENABLED == 'true' && (
+        (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch') ||
+        (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.gpu-worker == 'true')
+      )
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -355,8 +362,10 @@ jobs:
     name: Build & Push API
     needs: [test-smakosz-unit, test-smakosz-client, test-smakosz-integration, changes]
     if: |
-      (github.event_name == 'workflow_dispatch') ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.api == 'true')
+      vars.SMAKOSZ_LEGACY_RELEASE_ENABLED == 'true' && (
+        (github.event_name == 'workflow_dispatch') ||
+        (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.api == 'true')
+      )
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -394,8 +403,10 @@ jobs:
     name: Build & Push Client
     needs: [test-smakosz-unit, test-smakosz-client, test-smakosz-integration, changes]
     if: |
-      (github.event_name == 'workflow_dispatch') ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.client == 'true')
+      vars.SMAKOSZ_LEGACY_RELEASE_ENABLED == 'true' && (
+        (github.event_name == 'workflow_dispatch') ||
+        (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.client == 'true')
+      )
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -433,8 +444,10 @@ jobs:
     name: Build & Push Orchestrator
     needs: [test-smakosz-unit, test-smakosz-client, test-smakosz-integration, changes]
     if: |
-      (github.event_name == 'workflow_dispatch') ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.orchestrator == 'true')
+      vars.SMAKOSZ_LEGACY_RELEASE_ENABLED == 'true' && (
+        (github.event_name == 'workflow_dispatch') ||
+        (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.orchestrator == 'true')
+      )
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -473,6 +486,7 @@ jobs:
     needs: [build-api, build-client, build-orchestrator]
     if: |
       always() &&
+      vars.SMAKOSZ_LEGACY_RELEASE_ENABLED == 'true' &&
       (needs.build-api.result == 'success' || needs.build-client.result == 'success' || needs.build-orchestrator.result == 'success') &&
       needs.build-api.result != 'failure' && needs.build-api.result != 'cancelled' &&
       needs.build-client.result != 'failure' && needs.build-client.result != 'cancelled' &&
@@ -512,8 +526,10 @@ jobs:
     name: Deploy to RBPI
     needs: [build-rbpi-gateway, changes]
     if: |
-      (github.event_name == 'workflow_dispatch') ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.rbpi-gateway == 'true')
+      vars.SMAKOSZ_LEGACY_RELEASE_ENABLED == 'true' && (
+        (github.event_name == 'workflow_dispatch') ||
+        (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.rbpi-gateway == 'true')
+      )
     runs-on: ubuntu-latest
     concurrency:
       group: deploy-rbpi
@@ -573,9 +589,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Purge frontend Cloudflare cache
+        if: vars.SMAKOSZ_LEGACY_FRONTEND_HOST != ''
+        env:
+          FRONTEND_HOST: ${{ vars.SMAKOSZ_LEGACY_FRONTEND_HOST }}
         run: |
           curl -fsS -X POST \
             "https://api.cloudflare.com/client/v4/zones/${{ secrets.CF_ZONE_ID }}/purge_cache" \
             -H "Authorization: Bearer ${{ secrets.CF_API_TOKEN }}" \
             -H "Content-Type: application/json" \
-            --data '{"hosts":["smakosz.xyz"]}'
+            --data "$(jq -cn --arg host "$FRONTEND_HOST" '{hosts: [$host]}')"

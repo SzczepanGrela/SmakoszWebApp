@@ -1,5 +1,6 @@
 @page "/verify-email"
 @layout Smakosz.Client.Layout.AuthLayout
+@implements IDisposable
 @inject IAuthService AuthService
 @inject NavigationManager Navigation
 @inject Microsoft.JSInterop.IJSRuntime Js
@@ -34,7 +35,12 @@
 </button>
 
 <div class="text-center mt-3">
-    <button class="btn btn-link btn-sm text-decoration-none" @onclick="ResendCode" disabled="@(_resendCooldown > 0)">
+    @if (PublicAccountsEnabled)
+    {
+        <TurnstileWidget @ref="_turnstileWidget" OnVerified="token => _turnstileToken = token" />
+    }
+    <button class="btn btn-link btn-sm text-decoration-none" @onclick="ResendCode"
+            disabled="@(_resending || _resendCooldown > 0 || (PublicAccountsEnabled && string.IsNullOrEmpty(_turnstileToken)))">
         <i class="fa-solid fa-rotate-right me-1"></i>
         @if (_resendCooldown > 0)
         {
@@ -48,6 +54,13 @@
 </div>
 
 @code {
+    [CascadingParameter(Name = "PublicAccountsEnabled")]
+    public bool PublicAccountsEnabled { get; set; }
+
+    private TurnstileWidget? _turnstileWidget;
+    private string? _turnstileToken;
+    private bool _resending;
+
     [SupplyParameterFromQuery] public string? Email { get; set; }
     private string _code = "";
     private string? _error;
@@ -64,7 +77,10 @@
         if (result.Success)
         {
             _success = true;
-            try { await Js.InvokeVoidAsync("localStorage.setItem", "push-prompt.pending", "1"); } catch { }
+            if (!PublicAccountsEnabled)
+            {
+                try { await Js.InvokeVoidAsync("localStorage.setItem", "push-prompt.pending", "1"); } catch { }
+            }
             await Task.Delay(1500);
             Navigation.NavigateTo("/login", forceLoad: true);
         }
@@ -79,7 +95,12 @@
     {
         if (string.IsNullOrEmpty(Email)) return;
         _error = null;
-        var result = await AuthService.ResendVerificationAsync(Email);
+        _resending = true;
+        var result = await AuthService.ResendVerificationAsync(Email, _turnstileToken);
+        _resending = false;
+        _turnstileToken = null;
+        if (_turnstileWidget is not null)
+            await _turnstileWidget.ResetAsync();
         if (result.Success)
         {
             StartCooldown();

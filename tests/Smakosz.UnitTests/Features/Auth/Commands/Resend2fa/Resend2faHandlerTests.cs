@@ -1,3 +1,4 @@
+using ErrorOr;
 using FluentAssertions;
 using NSubstitute;
 using Smakosz.Application.Common.Interfaces;
@@ -10,61 +11,34 @@ namespace Smakosz.UnitTests.Features.Auth.Commands.Resend2fa;
 [Trait("Category", "Handlers")]
 public class Resend2faHandlerTests
 {
-    private readonly ISmakoszDbContext _db;
-    private readonly MockDbSets _sets;
-    private readonly IEmailService _emailService;
-    private readonly IVerificationCodeService _verificationCodeService;
-    private readonly Resend2faHandler _handler;
-
-    public Resend2faHandlerTests()
+    [Fact]
+    public async Task Handle_KnownUser_UsesBrowserChallenge()
     {
-        (_db, _sets) = DbContextMockFactory.Create();
-        _emailService = Substitute.For<IEmailService>();
-        _verificationCodeService = Substitute.For<IVerificationCodeService>();
-        _verificationCodeService.CreateCodeAsync(Arg.Any<int>(), Arg.Any<Domain.Enums.VerificationCodeType>(), Arg.Any<CancellationToken>())
-            .Returns("123456");
-        _handler = new Resend2faHandler(_db, _emailService, _verificationCodeService);
+        var (db, sets) = DbContextMockFactory.Create();
+        var user = new UserBuilder().WithEmail("user@example.com").With2faEnabled().Build();
+        sets.Users.Add(user);
+        DbContextMockFactory.Refresh(db, sets);
+        var twoFactor = Substitute.For<ILoginTwoFactorService>();
+        twoFactor.ResendAsync(user, "browser-token", CancellationToken.None)
+            .Returns(Task.FromResult<ErrorOr<Success>>(Result.Success));
+
+        var result = await new Resend2faHandler(db, twoFactor).Handle(
+            new Resend2faCommand(user.Email) { ChallengeToken = "browser-token" }, CancellationToken.None);
+
+        result.IsError.Should().BeFalse();
+        await twoFactor.Received(1).ResendAsync(user, "browser-token", CancellationToken.None);
     }
 
     [Fact]
-    public async Task Handle_ValidUser_Sends2faCode()
+    public async Task Handle_UnknownUser_ReturnsInvalidCode()
     {
-        var user = new UserBuilder().WithId(1).WithEmail("test@example.com").With2faEnabled().Build();
-        _sets.Users.Add(user);
-        DbContextMockFactory.Refresh(_db, _sets);
-        var command = new Resend2faCommand("test@example.com");
+        var (db, _) = DbContextMockFactory.Create();
+        var twoFactor = Substitute.For<ILoginTwoFactorService>();
 
-        var result = await _handler.Handle(command, CancellationToken.None);
+        var result = await new Resend2faHandler(db, twoFactor).Handle(
+            new Resend2faCommand("unknown@example.com"), CancellationToken.None);
 
-        result.IsError.Should().BeFalse();
-        await _emailService.Received(1).Send2faCodeAsync(
-            "test@example.com", Arg.Any<string>(), Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task Handle_UserNotFound_ReturnsSilentSuccess()
-    {
-        var command = new Resend2faCommand("nonexistent@example.com");
-
-        var result = await _handler.Handle(command, CancellationToken.None);
-
-        result.IsError.Should().BeFalse();
-        await _emailService.DidNotReceive().Send2faCodeAsync(
-            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task Handle_2faNotEnabled_ReturnsSilentSuccess()
-    {
-        var user = new UserBuilder().WithId(1).WithEmail("test@example.com").Build();
-        _sets.Users.Add(user);
-        DbContextMockFactory.Refresh(_db, _sets);
-        var command = new Resend2faCommand("test@example.com");
-
-        var result = await _handler.Handle(command, CancellationToken.None);
-
-        result.IsError.Should().BeFalse();
-        await _emailService.DidNotReceive().Send2faCodeAsync(
-            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+        result.FirstError.Code.Should().Be("AUTH_INVALID_VERIFICATION_CODE");
+        twoFactor.ReceivedCalls().Should().BeEmpty();
     }
 }

@@ -18,11 +18,26 @@ public class AuthCookieWriter
         response.Cookies.Append(CookieNames.Refresh, refreshToken, BuildOptions(refreshExpires));
     }
 
+    public void WritePendingTwoFactor(HttpResponse response, string token, DateTimeOffset expires)
+    {
+        var options = BuildOptions(expires);
+        options.Path = "/api/auth";
+        response.Cookies.Append(CookieNames.PendingTwoFactor, token, options);
+    }
+
+    public void ClearPendingTwoFactor(HttpResponse response)
+    {
+        var options = BuildOptions(null);
+        options.Path = "/api/auth";
+        response.Cookies.Delete(CookieNames.PendingTwoFactor, options);
+    }
+
     public void Clear(HttpResponse response)
     {
         var deletionOptions = BuildOptions(null);
         response.Cookies.Delete(CookieNames.Access, deletionOptions);
         response.Cookies.Delete(CookieNames.Refresh, deletionOptions);
+        ClearPendingTwoFactor(response);
     }
 
     private CookieOptions BuildOptions(DateTimeOffset? expires)

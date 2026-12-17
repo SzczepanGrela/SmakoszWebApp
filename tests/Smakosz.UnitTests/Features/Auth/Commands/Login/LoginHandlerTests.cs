@@ -20,8 +20,7 @@ public class LoginHandlerTests
     private readonly ICurrentUserService _currentUser;
     private readonly ITurnstileService _turnstile;
     private readonly IValidationConfigProvider _config;
-    private readonly IVerificationCodeService _verificationCodeService;
-    private readonly IEmailService _emailService;
+    private readonly ILoginTwoFactorService _twoFactor;
     private readonly IBusinessMetrics _metrics;
     private readonly LoginHandler _handler;
 
@@ -34,8 +33,7 @@ public class LoginHandlerTests
         _currentUser = Substitute.For<ICurrentUserService>();
         _turnstile = Substitute.For<ITurnstileService>();
         _config = Substitute.For<IValidationConfigProvider>();
-        _verificationCodeService = Substitute.For<IVerificationCodeService>();
-        _emailService = Substitute.For<IEmailService>();
+        _twoFactor = Substitute.For<ILoginTwoFactorService>();
 
         _passwordHasher.Verify(Arg.Any<string>(), Arg.Any<string>()).Returns(true);
         _jwtTokenService.GenerateAccessToken(Arg.Any<Smakosz.Domain.Entities.User>(), Arg.Any<TimeSpan>()).Returns("access_token");
@@ -51,7 +49,7 @@ public class LoginHandlerTests
         _config.GetInt("auth.priv_ip_ban_hours", 1).Returns(1);
 
         _metrics = Substitute.For<IBusinessMetrics>();
-        _handler = new LoginHandler(_db, _passwordHasher, _jwtTokenService, _sessionService, _currentUser, _turnstile, _config, _verificationCodeService, _emailService, _metrics, Substitute.For<ISecurityNotificationService>());
+        _handler = new LoginHandler(_db, _passwordHasher, _jwtTokenService, _sessionService, _currentUser, _turnstile, _config, _twoFactor, _metrics, Substitute.For<ISecurityNotificationService>());
     }
 
     [Fact]
@@ -271,21 +269,21 @@ public class LoginHandlerTests
     }
 
     [Fact]
-    public async Task Handle_UserWith2faEnabled_ReturnsTwoFactorRequired()
+    public async Task Handle_UserWith2faEnabled_StartsChallengeWithoutSession()
     {
         var user = new UserBuilder().WithEmail("user@example.com").With2faEnabled().Build();
         _sets.Users.Add(user);
         DbContextMockFactory.Refresh(_db, _sets);
-        _verificationCodeService
-            .CreateCodeAsync(Arg.Any<int>(), Smakosz.Domain.Enums.VerificationCodeType.TwoFactorAuth, Arg.Any<string?>(), Arg.Any<CancellationToken>())
-            .Returns("123456");
+        var challenge = new PendingLoginChallenge("browser-token", DateTime.UtcNow.AddMinutes(10));
+        _twoFactor.StartAsync(user, false, Arg.Any<CancellationToken>()).Returns(challenge);
         var command = new LoginCommand("user@example.com", "password", TurnstileToken: "valid-token");
 
         var result = await _handler.Handle(command, CancellationToken.None);
 
-        result.IsError.Should().BeTrue();
-        result.FirstError.Code.Should().Be("AUTH_2FA_REQUIRED");
-        await _emailService.Received(1).Send2faCodeAsync(user.Email, "123456", Arg.Any<CancellationToken>());
+        result.IsError.Should().BeFalse();
+        result.Value.PendingTwoFactor.Should().Be(challenge);
+        await _sessionService.DidNotReceive().CreateSessionAsync(
+            Arg.Any<int>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -300,7 +298,7 @@ public class LoginHandlerTests
 
         result.IsError.Should().BeFalse();
         result.Value.AccessToken.Should().Be("access_token");
-        await _emailService.DidNotReceive().Send2faCodeAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _twoFactor.DidNotReceive().StartAsync(user, Arg.Any<bool>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

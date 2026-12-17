@@ -1,6 +1,7 @@
 using ErrorOr;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Smakosz.Application.Common.Errors;
 using Smakosz.Application.Common.Interfaces;
 using Smakosz.Domain.Entities;
 using Smakosz.Domain.Entities.System;
@@ -32,21 +33,30 @@ public class ResendVerificationHandler : IRequestHandler<ResendVerificationComma
         var oldCodes = await _db.VerificationCodes
             .Where(vc => vc.UserId == user.UserId && vc.Type == VerificationCodeType.Register)
             .ToListAsync(cancellationToken);
-        _db.VerificationCodes.RemoveRange(oldCodes);
-
         var code = await _verificationCodeService.CreateCodeAsync(user.UserId, VerificationCodeType.Register, cancellationToken);
 
-        await _emailService.SendVerificationCodeAsync(user.Email, code, cancellationToken);
-
-        _db.EmailLogs.Add(new EmailLog
+        var log = new EmailLog
         {
             Type = "Verification",
             Recipient = user.Email,
             Subject = "Weryfikacja email",
-            Status = "sent",
-            CreatedAt = DateTime.UtcNow,
-            SentAt = DateTime.UtcNow
-        });
+            CreatedAt = DateTime.UtcNow
+        };
+
+        try
+        {
+            await _emailService.SendVerificationCodeAsync(user.Email, code, cancellationToken);
+            _db.VerificationCodes.RemoveRange(oldCodes);
+            log.Status = "sent";
+            log.SentAt = DateTime.UtcNow;
+        }
+        catch (EmailDeliveryException exception)
+        {
+            log.Status = "failed";
+            log.ErrorMessage = exception.Message;
+        }
+
+        _db.EmailLogs.Add(log);
         await _db.SaveChangesAsync(cancellationToken);
 
         return Result.Success;

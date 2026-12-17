@@ -264,12 +264,12 @@ def generate_users(db: DatabaseConnection, num_users: int = 50000, cleanup: bool
         if i < total_admins:
             role = "admin"
             username = "admin"
-            email = "admin@smakosz.xyz"
+            email = "admin@example.com"
         elif i < total_admins + total_moderators:
             role = "moderator"
             mod_num = i - total_admins + 1
             username = f"moderator_{mod_num}"
-            email = f"moderator_{mod_num}@smakosz.xyz"
+            email = f"moderator_{mod_num}@example.com"
         else:
             role = "user"
             base_username = fake.user_name()

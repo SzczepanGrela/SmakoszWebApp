@@ -11,6 +11,7 @@ RUN dotnet restore src/Smakosz.Orchestrator/Smakosz.Orchestrator.csproj
 COPY src/Smakosz.Domain/ src/Smakosz.Domain/
 COPY src/Smakosz.Application/ src/Smakosz.Application/
 COPY src/Smakosz.Infrastructure/ src/Smakosz.Infrastructure/
+COPY src/Smakosz.Client/wwwroot/favicon-96x96.png src/Smakosz.Client/wwwroot/
 COPY src/Smakosz.Orchestrator/ src/Smakosz.Orchestrator/
 RUN dotnet publish src/Smakosz.Orchestrator/Smakosz.Orchestrator.csproj -c Release -o /app/publish --no-restore
 

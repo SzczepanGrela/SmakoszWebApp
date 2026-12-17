@@ -1,0 +1,98 @@
+x-service-environment: &service-environment
+  ASPNETCORE_ENVIRONMENT: Production
+  ASPNETCORE_URLS: http://+:8080
+  ConnectionStrings__DefaultConnection: Host=postgres;Database=smakosz;Username=smakosz;Password=${SMAKOSZ_DB_PASSWORD:?Set a dedicated database password}
+  Features__MlEnabled: "false"
+  Smtp__Password: ${SMAKOSZ_SMTP_PASSWORD:-}
+  Smtp__ClientBaseUrl: ${SMAKOSZ_BASE_URL:?Set the candidate base URL}
+
+services:
+  postgres:
+    image: postgres:18-alpine@sha256:87009bc01b161292f16a51068cd9513d328976f61ce71975f9eb3ecb9b7961d4
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: smakosz
+      POSTGRES_USER: smakosz
+      POSTGRES_PASSWORD: ${SMAKOSZ_DB_PASSWORD:?Set a dedicated database password}
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: [CMD, pg_isready, -U, smakosz, -d, smakosz]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  api:
+    image: ${SMAKOSZ_API_IMAGE:?Set the qualified API image reference}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      <<: *service-environment
+      Features__ReadOnlyHost: ${SMAKOSZ_READ_ONLY_HOST:-}
+      Features__PublicAccountsEnabled: ${SMAKOSZ_PUBLIC_ACCOUNTS_ENABLED:-false}
+      Turnstile__PublicSiteKey: ${SMAKOSZ_PUBLIC_TURNSTILE_SITE_KEY:-}
+      Turnstile__PublicSecretKey: ${SMAKOSZ_PUBLIC_TURNSTILE_SECRET_KEY:-}
+      AllowedHosts: ${SMAKOSZ_ALLOWED_HOSTS:?Set the candidate hostname}
+      Cors__AllowedOrigins__0: ${SMAKOSZ_BASE_URL:?Set the candidate base URL}
+      Jwt__PrivateKey: ${SMAKOSZ_JWT_PRIVATE_KEY:?Set a dedicated JWT signing key}
+      Jwt__PublicKey: ${SMAKOSZ_JWT_PUBLIC_KEY:?Set the public JWT verification key}
+      Jwt__Issuer: Smakosz
+      Jwt__Audience: Smakosz.Client
+      CodeHasher__Secret: ${SMAKOSZ_CODE_HASHER_SECRET:?Set a dedicated code hashing secret}
+      Monitoring__HealthCheckKey: ${SMAKOSZ_HEALTH_KEY:?Set a readiness key}
+      Turnstile__SecretKey: ${SMAKOSZ_TURNSTILE_SECRET_KEY:-}
+    healthcheck:
+      test: [CMD-SHELL, 'curl -fsS -H "Host: $${AllowedHosts}" -H "X-Health-Key: $${Monitoring__HealthCheckKey}" http://127.0.0.1:8080/health/ready >/dev/null']
+      interval: 10s
+      timeout: 6s
+      retries: 12
+      start_period: 15s
+
+  orchestrator:
+    image: ${SMAKOSZ_ORCHESTRATOR_IMAGE:?Set the qualified orchestrator image reference}
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment: *service-environment
+    healthcheck:
+      test: [CMD, curl, -fsS, 'http://127.0.0.1:8080/health/ready']
+      interval: 10s
+      timeout: 6s
+      retries: 12
+
+  client:
+    image: ${SMAKOSZ_CLIENT_IMAGE:?Set the qualified client image reference}
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, curl, -fsS, 'http://127.0.0.1/']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  web:
+    image: nginx:stable-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+      client:
+        condition: service_healthy
+    configs:
+      - source: gateway
+        target: /etc/nginx/conf.d/default.conf
+    expose: ["80"]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1/health/live']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+configs:
+  gateway:
+    file: ./infra/coolify/nginx.conf
+
+volumes:
+  postgres:
