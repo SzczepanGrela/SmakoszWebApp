@@ -2,6 +2,10 @@ using ErrorOr;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
 using Smakosz.API.Auth;
+using Smakosz.API.Services;
+using Smakosz.Application.Common.Interfaces;
+using Smakosz.Infrastructure.Configuration;
+using Smakosz.Application.Common.Errors;
 using Smakosz.Application.Features.Auth.Commands.AcceptInvite;
 using Smakosz.Application.Features.Auth.Commands.ForgotPassword;
 using Smakosz.Application.Features.Auth.Commands.Login;
@@ -41,6 +45,18 @@ public class AuthController : ApiController
     public async Task<IActionResult> Login([FromBody] LoginCommand command)
     {
         var result = await _mediator.Send(command);
+        if (!result.IsError)
+        {
+            Response.Headers.CacheControl = "no-store";
+            if (result.Value.PendingTwoFactor is { } pending)
+            {
+                _cookies.WritePendingTwoFactor(Response, pending.Token, pending.ExpiresAt);
+                return ToActionResult<AuthResultDto>(DomainErrors.Auth.TwoFactorRequired);
+            }
+
+            _cookies.ClearPendingTwoFactor(Response);
+        }
+
         return ToSessionResult(result);
     }
 
@@ -79,8 +95,35 @@ public class AuthController : ApiController
     }
 
     [HttpPost("resend-verification")]
-    public async Task<IActionResult> ResendVerification([FromBody] ResendVerificationCommand command)
+    public async Task<IActionResult> ResendVerification(
+        [FromBody] ResendVerificationCommand command,
+        [FromServices] IConfiguration configuration,
+        [FromServices] ITurnstileService turnstile,
+        [FromServices] VerificationResendCooldown cooldown,
+        CancellationToken ct)
     {
+        if (PublicAccounts.IsPublicHost(configuration, Request.Host.Host))
+        {
+            if (!await turnstile.VerifyAsync(command.TurnstileToken ?? string.Empty, ct))
+                return ToNoContentResult((ErrorOr<Success>)DomainErrors.Captcha.VerificationFailed);
+
+            var email = (command.Email ?? string.Empty).Trim().ToLowerInvariant();
+            if (email.Length is 0 or > 254)
+                return NoContent();
+
+            if (!cooldown.TryAcquire(email))
+            {
+                Response.Headers.RetryAfter = "60";
+                return StatusCode(StatusCodes.Status429TooManyRequests, new ApiResponse<object>
+                {
+                    Success = false,
+                    Error = new ApiError { Code = "RATE_LIMIT_EXCEEDED", Message = "Odczekaj minutę przed ponowną wysyłką." }
+                });
+            }
+
+            command = command with { Email = email };
+        }
+
         var result = await _mediator.Send(command);
         return ToNoContentResult(result);
     }
@@ -88,14 +131,19 @@ public class AuthController : ApiController
     [HttpPost("verify-2fa")]
     public async Task<IActionResult> Verify2fa([FromBody] Verify2faCommand command)
     {
-        var result = await _mediator.Send(command);
+        var token = Request.Cookies[CookieNames.PendingTwoFactor];
+        var result = await _mediator.Send(command with { ChallengeToken = token });
+        if (!result.IsError)
+            _cookies.ClearPendingTwoFactor(Response);
+
         return ToSessionResult(result);
     }
 
     [HttpPost("resend-2fa")]
     public async Task<IActionResult> Resend2fa([FromBody] Resend2faCommand command)
     {
-        var result = await _mediator.Send(command);
+        var token = Request.Cookies[CookieNames.PendingTwoFactor];
+        var result = await _mediator.Send(command with { ChallengeToken = token });
         return ToNoContentResult(result);
     }
 

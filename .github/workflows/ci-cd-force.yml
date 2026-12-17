@@ -166,6 +166,7 @@ jobs:
   build-api:
     name: Build & Push API
     needs: [test-smakosz-unit, test-smakosz-client, test-smakosz-integration]
+    if: vars.SMAKOSZ_LEGACY_RELEASE_ENABLED == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -202,6 +203,7 @@ jobs:
   build-client:
     name: Build & Push Client
     needs: [test-smakosz-unit, test-smakosz-client, test-smakosz-integration]
+    if: vars.SMAKOSZ_LEGACY_RELEASE_ENABLED == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -238,6 +240,7 @@ jobs:
   build-orchestrator:
     name: Build & Push Orchestrator
     needs: [test-smakosz-unit, test-smakosz-client, test-smakosz-integration]
+    if: vars.SMAKOSZ_LEGACY_RELEASE_ENABLED == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -274,6 +277,7 @@ jobs:
   build-gpu-worker:
     name: Build & Push GPU Worker
     needs: [test-gpu-worker]
+    if: vars.SMAKOSZ_LEGACY_RELEASE_ENABLED == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -310,6 +314,7 @@ jobs:
   build-rbpi-gateway:
     name: Build & Push RBPI Gateway
     needs: [test-rbpi-gateway]
+    if: vars.SMAKOSZ_LEGACY_RELEASE_ENABLED == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -352,6 +357,7 @@ jobs:
   deploy-vps:
     name: Deploy to VPS
     needs: [build-api, build-client, build-orchestrator]
+    if: vars.SMAKOSZ_LEGACY_RELEASE_ENABLED == 'true'
     runs-on: ubuntu-latest
     concurrency:
       group: deploy-vps
@@ -388,16 +394,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Purge frontend Cloudflare cache
+        if: vars.SMAKOSZ_LEGACY_FRONTEND_HOST != ''
+        env:
+          FRONTEND_HOST: ${{ vars.SMAKOSZ_LEGACY_FRONTEND_HOST }}
         run: |
           curl -fsS -X POST \
             "https://api.cloudflare.com/client/v4/zones/${{ secrets.CF_ZONE_ID }}/purge_cache" \
             -H "Authorization: Bearer ${{ secrets.CF_API_TOKEN }}" \
             -H "Content-Type: application/json" \
-            --data '{"hosts":["smakosz.xyz"]}'
+            --data "$(jq -cn --arg host "$FRONTEND_HOST" '{hosts: [$host]}')"
 
   deploy-rbpi:
     name: Deploy RBPI Gateway
     needs: [build-rbpi-gateway]
+    if: vars.SMAKOSZ_LEGACY_RELEASE_ENABLED == 'true'
     runs-on: ubuntu-latest
     concurrency:
       group: deploy-rbpi

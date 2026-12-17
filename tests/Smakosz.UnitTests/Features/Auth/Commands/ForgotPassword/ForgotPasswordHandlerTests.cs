@@ -1,5 +1,6 @@
 using FluentAssertions;
 using NSubstitute;
+using Smakosz.Application.Common.Errors;
 using Smakosz.Application.Common.Interfaces;
 using Smakosz.Application.Features.Auth.Commands.ForgotPassword;
 using Smakosz.UnitTests.Common.TestInfrastructure;
@@ -66,6 +67,22 @@ public class ForgotPasswordHandlerTests
         result.IsError.Should().BeFalse();
         await _emailService.Received(1).SendPasswordResetAsync(
             "test@example.com", Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_MailUnavailable_ReturnsGenericSuccessAndRecordsFailure()
+    {
+        var user = new UserBuilder().WithId(1).WithEmail("test@example.com").Build();
+        _sets.Users.Add(user);
+        DbContextMockFactory.Refresh(_db, _sets);
+        _emailService.SendPasswordResetAsync(user.Email, "123456", CancellationToken.None)
+            .Returns(Task.FromException(new EmailDeliveryException()));
+
+        var result = await _handler.Handle(new ForgotPasswordCommand(user.Email, "valid-token"), CancellationToken.None);
+
+        result.IsError.Should().BeFalse();
+        _sets.EmailLogs.Should().ContainSingle()
+            .Which.Status.Should().Be("failed");
     }
 
     [Fact]

@@ -4,7 +4,18 @@
 <PageTitle>O nas - Smakosz</PageTitle>
 
 <div class="container mt-4">
-    @if (_loading)
+    @if (PortfolioReadOnly)
+    {
+        <h1>O Smakoszu</h1>
+        <div class="card p-4 mt-3">
+            <p>Smakosz powstał jako projekt inżynierski. W publicznej wersji możesz przeglądać przykładowy katalog restauracji i dań z Podkarpacia.</p>
+            @if (MlEnabled == false)
+            {
+                <p class="mb-0">Rekomendacje i automatyczna moderacja AI są niedostępne w tym wdrożeniu.</p>
+            }
+        </div>
+    }
+    else if (_loading)
     {
         <Smakosz.Client.Components.LoadingSpinner />
     }
@@ -13,6 +24,11 @@
         <h1>@_content.Title</h1>
         <div class="card p-4 mt-3">
             @((MarkupString)_content.Content)
+            @if (MlEnabled == false)
+            {
+                <h2>Dostępność funkcji</h2>
+                <p>W tej wersji Smakosza rekomendacje i automatyczna moderacja AI są niedostępne. Treści podlegają ręcznej moderacji.</p>
+            }
         </div>
         @if (_content.LastUpdated.HasValue)
         {
@@ -22,12 +38,19 @@
 </div>
 
 @code {
+    [CascadingParameter(Name = "PortfolioReadOnly")]
+    public bool PortfolioReadOnly { get; set; }
+
+    [CascadingParameter(Name = "MlEnabled")]
+    public bool? MlEnabled { get; set; }
+
     private Smakosz.Client.Models.ContentPageDto? _content;
     private bool _loading = true;
 
     protected override async Task OnInitializedAsync()
     {
-        _content = await ContentService.GetAboutPageAsync();
+        if (!PortfolioReadOnly)
+            _content = await ContentService.GetAboutPageAsync();
         _loading = false;
     }
 }

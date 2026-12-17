@@ -1,5 +1,6 @@
 @page "/verify-2fa"
 @layout Smakosz.Client.Layout.AuthLayout
+@implements IDisposable
 @inject IAuthService AuthService
 @inject NavigationManager Navigation
 
@@ -25,7 +26,7 @@
 </button>
 
 <div class="text-center mt-3">
-    <button class="btn btn-link btn-sm text-decoration-none" @onclick="ResendCode" disabled="@(_resendCooldown > 0)">
+    <button class="btn btn-link btn-sm text-decoration-none" @onclick="ResendCode" disabled="@(_loading || _resendCooldown > 0)">
         <i class="fa-solid fa-rotate-right me-1"></i>
         @if (_resendCooldown > 0)
         {
@@ -59,33 +60,39 @@
 
     private async Task Verify()
     {
-        if (_code.Length != 6 || string.IsNullOrEmpty(Email)) return;
+        if (_loading || _code.Length != 6 || string.IsNullOrEmpty(Email)) return;
         _loading = true;
         _error = null;
-        var result = await AuthService.Verify2faAsync(Email, _code);
-        if (result.Success)
+        try
         {
-            Navigation.NavigateTo("/", forceLoad: true);
+            var result = await AuthService.Verify2faAsync(Email, _code);
+            if (result.Success)
+                Navigation.NavigateTo("/", forceLoad: true);
+            else
+                _error = result.Error?.GetDisplayMessage() ?? "Nieprawidłowy kod.";
         }
-        else
+        finally
         {
-            _error = result.Error?.GetDisplayMessage() ?? "Nieprawidłowy kod.";
+            _loading = false;
         }
-        _loading = false;
     }
 
     private async Task ResendCode()
     {
-        if (string.IsNullOrEmpty(Email)) return;
+        if (_loading || _resendCooldown > 0 || string.IsNullOrEmpty(Email)) return;
+        _loading = true;
         _error = null;
-        var result = await AuthService.Resend2faAsync(Email);
-        if (result.Success)
+        try
         {
-            StartCooldown();
+            var result = await AuthService.Resend2faAsync(Email);
+            if (result.Success)
+                StartCooldown();
+            else
+                _error = result.Error?.GetDisplayMessage() ?? "Nie udało się wysłać kodu.";
         }
-        else
+        finally
         {
-            _error = result.Error?.GetDisplayMessage() ?? "Nie udało się wysłać kodu.";
+            _loading = false;
         }
     }
 

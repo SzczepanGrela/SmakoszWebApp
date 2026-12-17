@@ -73,28 +73,37 @@
 
                     <div class="review-detail-footer">
                         <div class="d-flex align-items-center gap-2">
-                            <AuthorizeView Roles="User">
-                                <Authorized>
-                                    <button class="review-like-pill @(_isLiked ? "review-like-pill--active" : "")"
-                                            style="font-size:14px;padding:4px 14px;"
-                                            @onclick="ToggleLike" disabled="@_likeSubmitting">
-                                        @if (_isLiked) { <span>&#9829;</span> } else { <span>&#9825;</span> }
-                                        <span>@_helpfulCount</span>
-                                    </button>
-                                    @if (ShowActions)
-                                    {
-                                        <button class="btn btn-outline-secondary btn-sm" title="Zgłoś recenzję"
-                                                @onclick="OpenReportModal">
-                                            <i class="fa-solid fa-flag"></i>
+                            @if (PortfolioReadOnly)
+                            {
+                                <span class="review-like-pill" style="cursor:default;font-size:14px;padding:4px 14px;">
+                                    <span>&#9825;</span> <span>@Review.HelpfulCount</span>
+                                </span>
+                            }
+                            else
+                            {
+                                <AuthorizeView Roles="User">
+                                    <Authorized>
+                                        <button class="review-like-pill @(_isLiked ? "review-like-pill--active" : "")"
+                                                style="font-size:14px;padding:4px 14px;"
+                                                @onclick="ToggleLike" disabled="@_likeSubmitting">
+                                            @if (_isLiked) { <span>&#9829;</span> } else { <span>&#9825;</span> }
+                                            <span>@_helpfulCount</span>
                                         </button>
-                                    }
-                                </Authorized>
-                                <NotAuthorized>
-                                    <span class="review-like-pill" style="cursor:default;font-size:14px;padding:4px 14px;">
-                                        <span>&#9825;</span> <span>@Review.HelpfulCount</span>
-                                    </span>
-                                </NotAuthorized>
-                            </AuthorizeView>
+                                        @if (ShowActions)
+                                        {
+                                            <button class="btn btn-outline-secondary btn-sm" title="Zgłoś recenzję"
+                                                    @onclick="OpenReportModal">
+                                                <i class="fa-solid fa-flag"></i>
+                                            </button>
+                                        }
+                                    </Authorized>
+                                    <NotAuthorized>
+                                        <span class="review-like-pill" style="cursor:default;font-size:14px;padding:4px 14px;">
+                                            <span>&#9825;</span> <span>@Review.HelpfulCount</span>
+                                        </span>
+                                    </NotAuthorized>
+                                </AuthorizeView>
+                            }
                         </div>
                         <span>dodano @DateTimeHelper.TimeAgo(Review.CreatedAt ?? DateTime.UtcNow)</span>
                     </div>
@@ -132,6 +141,9 @@
 }
 
 @code {
+    [CascadingParameter(Name = "PortfolioReadOnly")]
+    public bool PortfolioReadOnly { get; set; }
+
     [Parameter, EditorRequired] public Smakosz.Client.Models.ReviewCardDto Review { get; set; } = default!;
     [Parameter] public bool IsOpen { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Runs Lighthouse performance audit on Smakosz.xyz across pages × profiles × runs, aggregates median metrics.
+    Runs Lighthouse performance audit on a Smakosz deployment across pages × profiles × runs, aggregates median metrics.
 
 .DESCRIPTION
     Sub-projekt AS - Grupa 8 performance audit baseline. See:
@@ -25,13 +25,13 @@
     Run a single home/mobile-cold combo and validate JSON parsing. Skip the full sweep.
 
 .PARAMETER BaseUrl
-    Origin to audit. Default: https://smakosz.xyz
+    Origin to audit. Pass the deployment URL explicitly.
 
 .EXAMPLE
-    pwsh tools/perf-audit/run-audit.ps1 -SmokeOnly
+    pwsh tools/perf-audit/run-audit.ps1 -BaseUrl https://smakosz.example.com -SmokeOnly
 
 .EXAMPLE
-    pwsh tools/perf-audit/run-audit.ps1 -Cookie "smakosz_auth=eyJ..."
+    pwsh tools/perf-audit/run-audit.ps1 -BaseUrl https://smakosz.example.com -Cookie "smakosz_auth=eyJ..."
 #>
 
 [CmdletBinding()]
@@ -42,7 +42,8 @@ param(
     [string[]]$Profiles = $null,
     [int]$RunsPerCombo = 3,
     [switch]$SmokeOnly,
-    [string]$BaseUrl = "https://smakosz.xyz"
+    [Parameter(Mandatory)]
+    [string]$BaseUrl
 )
 
 $ErrorActionPreference = 'Stop'

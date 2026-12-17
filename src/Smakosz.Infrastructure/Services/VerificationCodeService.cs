@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
 using Smakosz.Application.Common.Interfaces;
 using Smakosz.Domain.Entities;
@@ -33,7 +34,7 @@ public class VerificationCodeService : IVerificationCodeService
 
     private async Task<string> CreateCodeInternalAsync(int userId, VerificationCodeType type, TimeSpan ttl, string? payload, CancellationToken ct)
     {
-        var code = Random.Shared.Next(100000, 999999).ToString();
+        var code = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
 
         _db.VerificationCodes.Add(new VerificationCode
         {

@@ -6,7 +6,7 @@ contactPoints:
       - uid: smakosz-admin-email
         type: email
         settings:
-          addresses: admin@smakosz.xyz
+          addresses: $GRAFANA_ALERT_EMAIL
           singleEmail: false
           subject: "[Smakosz Alert] {{ .CommonLabels.alertname }}"
           message: |
