@@ -30,13 +30,14 @@ public class ConfigController : ControllerBase
     public async Task<IActionResult> GetPublicConfig(CancellationToken ct)
     {
         var config = await _configProvider.GetPublicConfigAsync(ct);
-        var readOnlyHost = _configuration["Features:ReadOnlyHost"];
-        var readOnly = !string.IsNullOrEmpty(readOnlyHost)
-            && string.Equals(Request.Host.Host, readOnlyHost, StringComparison.OrdinalIgnoreCase);
+        var readOnly = PublicAccounts.IsPublicHost(_configuration, Request.Host.Host);
+        var publicAccounts = readOnly && PublicAccounts.IsEnabled(_configuration);
         return Ok(new Dictionary<string, string>(config)
         {
             [MlFeatureOptions.PublicConfigKey] = _mlFeatures.Value.MlEnabled ? "true" : "false",
-            ["features.read_only"] = readOnly ? "true" : "false"
+            ["features.read_only"] = readOnly ? "true" : "false",
+            ["features.public_accounts_enabled"] = publicAccounts ? "true" : "false",
+            ["turnstile.public_site_key"] = publicAccounts ? _configuration["Turnstile:PublicSiteKey"]! : string.Empty
         });
     }
 }

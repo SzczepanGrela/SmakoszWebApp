@@ -4,7 +4,7 @@ Smakosz is an engineering thesis project for discovering and reviewing restauran
 
 ## Portfolio demo
 
-[Open the Smakosz demo](https://smakosz.grela.dev/). It is a read-only catalog with sample data, restaurant and dish search, categories, menus and photos. The thesis application also supports accounts, reviews, corrections and moderation. Those workflows, personalized recommendations and AI-assisted moderation are unavailable in the public demo.
+[Open the Smakosz demo](https://smakosz.grela.dev/). The sample catalog includes restaurant and dish search, categories, menus and photos. A deployment can also enable public registration and login with email verification. Reviews, corrections, moderation, personalized recommendations and AI-assisted moderation are available in the full thesis setup.
 
 The thesis prototype explored Neural Collaborative Filtering in PyTorch and served exported ONNX models through the API. A separate GPU worker ran training and assisted moderation, with a Raspberry Pi gateway for Wake-on-LAN. The pipeline is retained in the source. Continuous training on synthetic interactions offered too little product value to justify dedicated hardware and its operating cost, so the portfolio demo uses the simpler deployment.
 
@@ -12,7 +12,7 @@ The thesis prototype explored Neural Collaborative Filtering in PyTorch and serv
 
 The application setting `Features:MlEnabled` controls AI and recommendations. Set `Features__MlEnabled=false` on both the API and orchestrator when configuring the demo in Coolify. The browser reads the setting from the API.
 
-For the public demo, set `Features__ReadOnlyHost=smakosz.grela.dev` on the API. The browser hides account and write actions when it connects through that hostname. Keep the gateway's public write guard enabled too. The UI setting only controls the interface.
+Set `Features__ReadOnlyHost=smakosz.grela.dev` on the API to limit public access to the catalog. Set `Features__PublicAccountsEnabled=true` to allow account actions on that host. Supply production Turnstile keys as `Turnstile__PublicSiteKey` and `Turnstile__PublicSecretKey` in the API's runtime settings. The public site key is sent to the browser. The API requires HTTPS and the same origin for account writes. Keep the gateway's restrictions for other writes. The private tunnel uses its own Turnstile settings.
 
 Use Docker Compose 2.24.4 or newer for the demo override. It excludes the model mount and Docker socket from the application containers. Use the same setting on every API and orchestrator instance sharing a database. Stop the old orchestrator before changing modes.
 
@@ -30,8 +30,8 @@ an isolated R2 configuration is supplied. Assign the test hostname to `web`
 on port 80. The gateway serves the frontend and `/api` on the same origin.
 Keep the candidate private during acceptance.
 
-Use the three image digests from the **Smakosz portfolio candidate images**
-workflow as `SMAKOSZ_API_IMAGE`, `SMAKOSZ_CLIENT_IMAGE` and
+Use the three image digests from the **Smakosz portfolio candidate images** workflow
+for the tested revision on `main` as `SMAKOSZ_API_IMAGE`, `SMAKOSZ_CLIENT_IMAGE` and
 `SMAKOSZ_ORCHESTRATOR_IMAGE`. Set `SMAKOSZ_BASE_URL` to the full test origin
 and `SMAKOSZ_ALLOWED_HOSTS` to its hostname. Generate independent database,
 JWT, code hashing and readiness credentials for the candidate. Keep keys

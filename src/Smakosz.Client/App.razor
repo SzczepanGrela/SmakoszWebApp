@@ -12,6 +12,8 @@
 else
 {
 <CascadingValue Name="PortfolioReadOnly" Value="_readOnly">
+<CascadingValue Name="PublicAccountsEnabled" Value="_publicAccounts">
+<CascadingValue Name="PublicTurnstileSiteKey" Value="_turnstileSiteKey">
 <CascadingValue Name="MlEnabled" Value="_mlEnabled">
 <CascadingAuthenticationState>
     <Router AppAssembly="@typeof(App).Assembly"
@@ -61,15 +63,21 @@ else
 </CascadingAuthenticationState>
 </CascadingValue>
 </CascadingValue>
+</CascadingValue>
+</CascadingValue>
 }
 
 @code {
     private bool? _mlEnabled;
     private bool _readOnly;
+    private bool _publicAccounts;
+    private string? _turnstileSiteKey;
 
     protected override async Task OnInitializedAsync()
     {
         _readOnly = await PublicConfig.GetBoolAsync("features.read_only", defaultValue: false);
+        _publicAccounts = _readOnly && await PublicConfig.GetBoolAsync("features.public_accounts_enabled", defaultValue: false);
+        _turnstileSiteKey = _publicAccounts ? await PublicConfig.GetValueAsync("turnstile.public_site_key") : null;
         _mlEnabled = await PublicConfig.GetBoolAsync("features.ml_enabled", defaultValue: false);
     }
 
@@ -78,10 +86,12 @@ else
     private async Task OnNavigateAsync(NavigationContext context)
     {
         var routeRoot = Uri.UnescapeDataString(context.Path.TrimStart('/').Split('/', '?', '#')[0]).ToLowerInvariant();
-        if (_readOnly && routeRoot is "login" or "register" or "forgot-password" or "reset-password"
-            or "verify-email" or "verify-2fa" or "accept-invite" or "contact" or "review"
-            or "business" or "restaurant" or "admin" or "me" or "profile" or "saved"
-            or "recommendations" or "notifications" or "followers" or "following" or "users")
+        var accountRoute = routeRoot is "login" or "register" or "forgot-password" or "reset-password"
+            or "verify-email" or "verify-2fa";
+        var privateRoute = routeRoot is "accept-invite" or "contact" or "review" or "business" or "restaurant"
+            or "admin" or "me" or "profile" or "saved" or "recommendations" or "notifications"
+            or "followers" or "following" or "users";
+        if (_readOnly && (privateRoute || (accountRoute && !_publicAccounts)))
         {
             Navigation.NavigateTo("/demo", replace: true);
             return;

@@ -15,13 +15,20 @@
         <a class="navbar-brand mx-auto mx-lg-0 me-lg-3 order-lg-1" href="/">
             <i class="fa-solid fa-utensils me-2"></i>Smakosz
         </a>
-        @if (!PortfolioReadOnly)
+        @if (!PortfolioReadOnly || PublicAccountsEnabled)
         {
             <div class="navbar-actions d-flex align-items-center order-lg-3">
                 <AuthorizeView>
                     <Authorized>
-                        <NotificationBell />
-                        <UserDropdown />
+                        @if (PortfolioReadOnly)
+                        {
+                            <button type="button" class="btn btn-outline-primary btn-sm" @onclick="LogoutPublicUser">Wyloguj</button>
+                        }
+                        else
+                        {
+                            <NotificationBell />
+                            <UserDropdown />
+                        }
                     </Authorized>
                     <NotAuthorized>
                         <a class="nav-link" href="/login">
@@ -112,6 +119,15 @@
 <ConcurrencyConflictModalHost />
 
 @code {
+    [CascadingParameter(Name = "PublicAccountsEnabled")]
+    public bool PublicAccountsEnabled { get; set; }
+
+    private async Task LogoutPublicUser()
+    {
+        await AuthService.LogoutAsync();
+        Navigation.NavigateTo("/", forceLoad: true);
+    }
+
     [CascadingParameter(Name = "PortfolioReadOnly")]
     public bool PortfolioReadOnly { get; set; }
 

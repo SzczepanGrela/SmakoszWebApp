@@ -65,8 +65,8 @@ public class AuthService : IAuthService
     public Task<ApiResponse<object>> Resend2faAsync(string email)
         => _api.PostApiResponseAsync<object>("/api/auth/resend-2fa", new Resend2faRequest { Email = email });
 
-    public Task<ApiResponse<object>> ResendVerificationAsync(string email)
-        => _api.PostApiResponseAsync<object>("/api/auth/resend-verification", new ResendVerificationRequest { Email = email });
+    public Task<ApiResponse<object>> ResendVerificationAsync(string email, string? turnstileToken = null)
+        => _api.PostApiResponseAsync<object>("/api/auth/resend-verification", new ResendVerificationRequest { Email = email, TurnstileToken = turnstileToken });
 
     public Task<ApiResponse<object>> AcceptInviteAsync(string email, string code, string newPassword)
         => _api.PostApiResponseAsync<object>("/api/auth/accept-invite", new { Email = email, Code = code, NewPassword = newPassword });
