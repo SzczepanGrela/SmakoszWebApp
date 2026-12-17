@@ -33,6 +33,9 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             .HasMaxLength(50)
             .IsRequired();
 
+        builder.Property(x => x.EmailVerified)
+            .IsConcurrencyToken();
+
         builder.Property(x => x.FirstName)
             .HasMaxLength(50);
 

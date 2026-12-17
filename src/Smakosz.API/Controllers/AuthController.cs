@@ -38,7 +38,12 @@ public class AuthController : ApiController
     public async Task<IActionResult> Register([FromBody] RegisterCommand command)
     {
         var result = await _mediator.Send(command);
-        return ToNoContentResult(result);
+        if (result.IsError)
+            return ToActionResult(result);
+
+        Response.Headers.CacheControl = "no-store";
+        _cookies.WritePendingRegistration(Response, result.Value);
+        return NoContent();
     }
 
     [HttpPost("login")]
@@ -90,8 +95,17 @@ public class AuthController : ApiController
     [HttpPost("verify-email")]
     public async Task<IActionResult> VerifyEmail([FromBody] VerifyEmailCommand command)
     {
-        var result = await _mediator.Send(command);
-        return ToNoContentResult(result);
+        var result = await _mediator.Send(command with { Registration = _cookies.ReadPendingRegistration(Request) });
+        if (result.IsError)
+            return ToActionResult(result);
+
+        Response.Headers.CacheControl = "no-store";
+        _cookies.ClearPendingRegistration(Response);
+        if (result.Value is not { } session)
+            return NoContent();
+
+        _cookies.ClearPendingTwoFactor(Response);
+        return ToSessionResult(session);
     }
 
     [HttpPost("resend-verification")]
