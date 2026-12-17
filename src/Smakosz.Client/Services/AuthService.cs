@@ -25,8 +25,13 @@ public class AuthService : IAuthService
     public Task<ApiResponse<object>> RegisterAsync(RegisterRequest request)
         => _api.PostApiResponseAsync<object>("/api/auth/register", request);
 
-    public Task<ApiResponse<object>> VerifyEmailAsync(VerifyEmailRequest request)
-        => _api.PostApiResponseAsync<object>("/api/auth/verify-email", request);
+    public async Task<ApiResponse<LoginResponse>> VerifyEmailAsync(VerifyEmailRequest request)
+    {
+        var result = await _api.PostApiResponseAsync<LoginResponse>("/api/auth/verify-email", request);
+        if (result is { Success: true, Data.User: not null })
+            await _authStateProvider.NotifyUserAuthenticationAsync();
+        return result;
+    }
 
     public async Task<ApiResponse<LoginResponse>> RefreshTokenAsync(string refreshToken)
     {

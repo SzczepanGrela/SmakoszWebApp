@@ -20,11 +20,6 @@
 {
     <div class="alert alert-danger mt-3"><i class="fa-solid fa-circle-exclamation me-2"></i>@_error</div>
 }
-@if (_success)
-{
-    <div class="alert alert-success mt-3"><i class="fa-solid fa-check-circle me-2"></i>Email zweryfikowany! Przekierowywanie...</div>
-}
-
 <div class="mt-4">
     <label class="form-label">Kod weryfikacyjny</label>
     <input type="text" class="form-control form-control-lg text-center" maxlength="6" @bind="_code" placeholder="000000" />
@@ -65,7 +60,6 @@
     private string _code = "";
     private string? _error;
     private bool _loading;
-    private bool _success;
     private int _resendCooldown;
     private System.Threading.Timer? _timer;
 
@@ -73,22 +67,29 @@
     {
         _loading = true;
         _error = null;
-        var result = await AuthService.VerifyEmailAsync(new VerifyEmailRequest { Email = Email ?? "", Code = _code });
-        if (result.Success)
+        try
         {
-            _success = true;
+            var result = await AuthService.VerifyEmailAsync(new VerifyEmailRequest { Email = Email ?? "", Code = _code });
+            if (!result.Success)
+            {
+                _error = result.Error?.GetDisplayMessage() ?? "Nieprawidłowy kod.";
+                return;
+            }
+
             if (!PublicAccountsEnabled)
             {
                 try { await Js.InvokeVoidAsync("localStorage.setItem", "push-prompt.pending", "1"); } catch { }
             }
-            await Task.Delay(1500);
-            Navigation.NavigateTo("/login", forceLoad: true);
+            Navigation.NavigateTo(result.Data?.User is not null ? "/" : "/login", replace: true);
         }
-        else
+        catch (HttpRequestException)
         {
-            _error = result.Error?.GetDisplayMessage() ?? "Nieprawidłowy kod.";
+            _error = "Wystąpił błąd połączenia. Spróbuj ponownie.";
         }
-        _loading = false;
+        finally
+        {
+            _loading = false;
+        }
     }
 
     private async Task ResendCode()

@@ -29,10 +29,13 @@ else if (_data != null)
                         <div class="fw-bold fs-4">@_data.Stats.TotalRestaurants</div>
                         <small>Restauracji</small>
                     </div>
-                    <div>
-                        <div class="fw-bold fs-4">@_data.Stats.TotalReviews.ToString("N0")</div>
-                        <small>Ocen</small>
-                    </div>
+                    @if (_data.Stats.TotalReviews > 0)
+                    {
+                        <div>
+                            <div class="fw-bold fs-4">@_data.Stats.TotalReviews.ToString("N0")</div>
+                            <small>Ocen</small>
+                        </div>
+                    }
                 </div>
             </div>
         </div>
