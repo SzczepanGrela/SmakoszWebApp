@@ -4,13 +4,6 @@
 
 <PageTitle>Smakosz - Znajdź najlepszy smak w mieście</PageTitle>
 
-@if (PortfolioReadOnly)
-{
-    <div class="container mt-3">
-        <p class="alert alert-info mb-3">To katalog demonstracyjny. Dane restauracji i dań służą do prezentacji aplikacji.</p>
-    </div>
-}
-
 @if (_loading)
 {
     <LoadingSpinner Text="Ładowanie..." />
@@ -19,7 +12,11 @@ else if (_data != null)
 {
     <HeroSection BackgroundUrl="@_heroImage" BlurHash="@_heroBlurHash" CreditText="@_heroCreditText">
         <h1 class="display-4 fw-bold mb-3">Znajdź najlepszy smak w mieście</h1>
-        <p class="lead mb-4">Najlepsze dania ze wszystkich restauracji.</p>
+        <p class="lead mb-4">
+            @(PortfolioReadOnly
+                ? "To katalog demonstracyjny. Dane restauracji i dań służą do prezentacji aplikacji."
+                : "Najlepsze dania ze wszystkich restauracji.")
+        </p>
 
         <div class="row justify-content-center mb-4">
             <div class="col-auto">
