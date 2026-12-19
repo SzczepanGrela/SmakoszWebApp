@@ -33,6 +33,11 @@ public class SmtpEmailService(IOptions<SmtpOptions> options, ILogger<SmtpEmailSe
             "Logowanie do Smakosz", "Tw&oacute;j kod uwierzytelniania dwusk&#322;adnikowego:", code,
             "Kod wygasa za 10 minut.", ct);
 
+    public Task SendTwoFactorDisableCodeAsync(string email, string code, CancellationToken ct = default)
+        => SendCodeEmailAsync(email, "Potwierdzenie wyłączenia 2FA",
+            "Wy&#322;&#261;czenie 2FA", "Tw&oacute;j kod do wy&#322;&#261;czenia 2FA:", code,
+            "Kod wygasa za 10 minut. Je&#347;li nie prosisz o wy&#322;&#261;czenie 2FA, nie udost&#281;pniaj kodu.", ct);
+
     public Task SendContactConfirmationAsync(string email, string contactName, string subject, CancellationToken ct = default)
     {
         var inner = EmailTemplateBuilder.BuildContentSection(

@@ -39,7 +39,8 @@ public class AdminDisable2faHandler : IRequestHandler<AdminDisable2faCommand, Er
         user.Is2faEnabled = false;
 
         var pendingCodes = await _db.VerificationCodes
-            .Where(vc => vc.UserId == user.UserId && vc.Type == VerificationCodeType.TwoFactorAuth)
+            .Where(vc => vc.UserId == user.UserId
+                && (vc.Type == VerificationCodeType.TwoFactorAuth || vc.Type == VerificationCodeType.TwoFactorDisable))
             .ToListAsync(cancellationToken);
         _db.VerificationCodes.RemoveRange(pendingCodes);
 

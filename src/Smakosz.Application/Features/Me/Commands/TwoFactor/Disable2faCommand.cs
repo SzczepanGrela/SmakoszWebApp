@@ -8,7 +8,7 @@ using Smakosz.Domain.Enums;
 
 namespace Smakosz.Application.Features.Me.Commands.TwoFactor;
 
-public record Disable2faCommand(string Password) : IRequest<ErrorOr<Success>>;
+public record Disable2faCommand(string Password, string Code) : IRequest<ErrorOr<Success>>;
 
 public class Disable2faHandler : IRequestHandler<Disable2faCommand, ErrorOr<Success>>
 {
@@ -16,17 +16,23 @@ public class Disable2faHandler : IRequestHandler<Disable2faCommand, ErrorOr<Succ
     private readonly ICurrentUserService _currentUser;
     private readonly IPasswordHasher _passwordHasher;
     private readonly ISecurityNotificationService _securityNotifications;
+    private readonly IVerificationCodeService _verificationCodes;
+    private readonly ICodeHasher _codeHasher;
 
     public Disable2faHandler(
         ISmakoszDbContext db,
         ICurrentUserService currentUser,
         IPasswordHasher passwordHasher,
-        ISecurityNotificationService securityNotifications)
+        ISecurityNotificationService securityNotifications,
+        IVerificationCodeService verificationCodes,
+        ICodeHasher codeHasher)
     {
         _db = db;
         _currentUser = currentUser;
         _passwordHasher = passwordHasher;
         _securityNotifications = securityNotifications;
+        _verificationCodes = verificationCodes;
+        _codeHasher = codeHasher;
     }
 
     public async Task<ErrorOr<Success>> Handle(Disable2faCommand request, CancellationToken cancellationToken)
@@ -48,11 +54,18 @@ public class Disable2faHandler : IRequestHandler<Disable2faCommand, ErrorOr<Succ
         if (!user.Is2faEnabled)
             return DomainErrors.Auth.TwoFactorNotEnabled;
 
-        user.Is2faEnabled = false;
-
         var pendingCodes = await _db.VerificationCodes
-            .Where(vc => vc.UserId == userId && vc.Type == VerificationCodeType.TwoFactorAuth)
+            .Where(vc => vc.UserId == userId
+                && (vc.Type == VerificationCodeType.TwoFactorDisable || vc.Type == VerificationCodeType.TwoFactorAuth))
+            .OrderByDescending(vc => vc.VerificationCodeId)
             .ToListAsync(cancellationToken);
+        var challenge = pendingCodes.FirstOrDefault(vc => vc.Type == VerificationCodeType.TwoFactorDisable);
+        if (challenge is null || string.IsNullOrEmpty(request.Code)
+            || !await _verificationCodes.TryReserveAttemptAsync(challenge.VerificationCodeId, 3, cancellationToken)
+            || !_codeHasher.Verify(request.Code, challenge.CodeHash))
+            return DomainErrors.Auth.InvalidVerificationCode;
+
+        user.Is2faEnabled = false;
         _db.VerificationCodes.RemoveRange(pendingCodes);
 
         _db.SecurityLogs.Add(new SecurityLog
