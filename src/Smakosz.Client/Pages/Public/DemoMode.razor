@@ -4,6 +4,15 @@
 
 <div class="container mt-5">
     <h1>Katalog demonstracyjny</h1>
-    <p>W tej wersji możesz przeglądać restauracje i dania. Dodawanie treści i formularze kontaktowe są niedostępne.</p>
+    <p>W tej wersji możesz przeglądać restauracje i dania. Dodawanie recenzji i zdjęć oraz formularze kontaktowe są niedostępne.</p>
+    @if (PublicAccountsEnabled)
+    {
+        <p>Po zalogowaniu możesz zapisywać dania, dodawać restauracje do ulubionych i zarządzać swoim kontem.</p>
+    }
     <a class="btn btn-primary" href="/search">Przeglądaj katalog</a>
 </div>
+
+@code {
+    [CascadingParameter(Name = "PublicAccountsEnabled")]
+    public bool PublicAccountsEnabled { get; set; }
+}

@@ -85,13 +85,15 @@ else
 
     private async Task OnNavigateAsync(NavigationContext context)
     {
-        var routeRoot = Uri.UnescapeDataString(context.Path.TrimStart('/').Split('/', '?', '#')[0]).ToLowerInvariant();
+        var route = Uri.UnescapeDataString(context.Path.Split('?', '#')[0]).Trim('/').ToLowerInvariant();
+        var routeRoot = route.Split('/')[0];
         var accountRoute = routeRoot is "login" or "register" or "forgot-password" or "reset-password"
-            or "verify-email" or "verify-2fa";
+            or "verify-email" or "verify-2fa"
+            || route is "profile" or "profile/security" or "saved";
         var privateRoute = routeRoot is "accept-invite" or "contact" or "review" or "business" or "restaurant"
             or "admin" or "me" or "profile" or "saved" or "recommendations" or "notifications"
             or "followers" or "following" or "users";
-        if (_readOnly && (privateRoute || (accountRoute && !_publicAccounts)))
+        if (_readOnly && (accountRoute ? !_publicAccounts : privateRoute))
         {
             Navigation.NavigateTo("/demo", replace: true);
             return;
