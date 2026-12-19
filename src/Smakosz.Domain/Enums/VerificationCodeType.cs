@@ -8,5 +8,6 @@ public enum VerificationCodeType
     EmailChange,
     AccountDeletion,
     Invitation,
-    LoginTwoFactor
+    LoginTwoFactor,
+    TwoFactorDisable
 }

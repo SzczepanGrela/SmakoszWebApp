@@ -1,9 +1,12 @@
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Smakosz.Application.Common.Interfaces;
+using Smakosz.Domain.Entities;
+using Smakosz.Domain.Enums;
 using Smakosz.Infrastructure.Services;
 using Smakosz.IntegrationTests.Infrastructure;
 
@@ -213,10 +216,130 @@ public class MeEndpointsTests : IntegrationTestBase
         });
         verified.StatusCode.Should().Be(HttpStatusCode.OK);
         verified.Headers.GetValues("Set-Cookie").Should().Contain(value => value.StartsWith("sm_rt="));
-
-        using var disable = await member.PostAsJsonAsync("/api/me/2fa/disable", new { Password = SeedHelpers.DefaultPassword });
-        disable.StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
+
+    [Fact]
+    public async Task PublicDemo_DisablingTwoFactorRequiresPasswordAndDedicatedCode()
+    {
+        await EnableTwoFactorForSeedUser();
+        var mail = new CapturingEmailService();
+        using var host = CreatePublicDemoHost(mail: mail);
+        using var member = CreatePublicDemoClient(host, userId: 1);
+        const string enrollmentCode = "346732";
+        var hasher = Factory.GetService<ICodeHasher>();
+        await Factory.SeedDataAsync(async db =>
+        {
+            db.UserNotificationSettings.Add(new() { UserId = 1, EmailSecurity = false });
+            db.VerificationCodes.Add(new VerificationCode
+            {
+                UserId = 1,
+                Type = VerificationCodeType.TwoFactorAuth,
+                CodeHash = hasher.Hash(enrollmentCode),
+                ExpiresAt = DateTime.UtcNow.AddMinutes(10)
+            });
+            await db.SaveChangesAsync();
+        });
+
+        using var otherPurpose = await DisableAsync(member, enrollmentCode);
+        (await DeserializeError(otherPurpose))!.Code.Should().Be("AUTH_INVALID_VERIFICATION_CODE");
+
+        using var passwordOnly = await member.PostAsJsonAsync("/api/me/2fa/disable", new { Password = SeedHelpers.DefaultPassword });
+        passwordOnly.IsSuccessStatusCode.Should().BeFalse();
+        mail.DisableCode.Should().BeNull();
+
+        using var wrongPassword = await RequestDisableAsync(member, "invalid password");
+        wrongPassword.IsSuccessStatusCode.Should().BeFalse();
+        mail.DisableCode.Should().BeNull();
+        using var requested = await RequestDisableAsync(member);
+        requested.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var code = mail.DisableCode;
+        code.Should().NotBeNull();
+
+        using var repeatedRequest = await RequestDisableAsync(member);
+        (await DeserializeError(repeatedRequest))!.Code.Should().Be("AUTH_2FA_DISABLE_CODE_LIMITED");
+        mail.DisableCode.Should().Be(code);
+
+        using var invalid = await DisableAsync(member, code == "123456" ? "654321" : "123456");
+        (await DeserializeError(invalid))!.Code.Should().Be("AUTH_INVALID_VERIFICATION_CODE");
+
+        var submissions = await Task.WhenAll(DisableAsync(member, code!), DisableAsync(member, code!));
+        try
+        {
+            submissions.Should().ContainSingle(response => response.StatusCode == HttpStatusCode.NoContent);
+        }
+        finally
+        {
+            foreach (var response in submissions)
+                response.Dispose();
+        }
+
+        await Factory.SeedDataAsync(async db =>
+        {
+            var user = (await db.Users.FindAsync(1))!;
+            user.Is2faEnabled.Should().BeFalse();
+            (await db.VerificationCodes.AnyAsync(code => code.UserId == 1 && code.Type == VerificationCodeType.TwoFactorDisable))
+                .Should().BeFalse();
+            (await db.SecurityLogs.CountAsync(log => log.UserId == 1 && log.EventType == SecurityEventType.TwoFactorDisabled))
+                .Should().Be(1);
+            (await db.Notifications.CountAsync(notification => notification.UserId == 1 && notification.SendEmail
+                && notification.GroupKey!.StartsWith("security:two_factor_disabled:1:"))).Should().Be(1);
+        });
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task PublicDemo_DisableCodeRejectsExpiryAndExhaustedAttempts(bool expire)
+    {
+        await EnableTwoFactorForSeedUser();
+        var mail = new CapturingEmailService();
+        using var host = CreatePublicDemoHost(mail: mail);
+        using var member = CreatePublicDemoClient(host, userId: 1);
+        using var requested = await RequestDisableAsync(member);
+        requested.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var code = mail.DisableCode!;
+
+        if (expire)
+        {
+            await Factory.SeedDataAsync(async db =>
+            {
+                var challenge = await db.VerificationCodes.SingleAsync(code => code.Type == VerificationCodeType.TwoFactorDisable);
+                challenge.ExpiresAt = DateTime.UtcNow.AddSeconds(-1);
+                await db.SaveChangesAsync();
+            });
+        }
+        else
+        {
+            var wrongCode = code == "123456" ? "654321" : "123456";
+            var invalidAttempts = await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => DisableAsync(member, wrongCode)));
+            foreach (var attempt in invalidAttempts)
+            {
+                using (attempt)
+                    (await DeserializeError(attempt))!.Code.Should().Be("AUTH_INVALID_VERIFICATION_CODE");
+            }
+        }
+
+        using var denied = await DisableAsync(member, code);
+        (await DeserializeError(denied))!.Code.Should().Be("AUTH_INVALID_VERIFICATION_CODE");
+        await Factory.SeedDataAsync(async db =>
+        {
+            var user = (await db.Users.FindAsync(1))!;
+            user.Is2faEnabled.Should().BeTrue();
+        });
+    }
+
+    private Task EnableTwoFactorForSeedUser() => Factory.SeedDataAsync(async db =>
+    {
+        var user = (await db.Users.FindAsync(1))!;
+        user.Is2faEnabled = true;
+        await db.SaveChangesAsync();
+    });
+
+    private static Task<HttpResponseMessage> RequestDisableAsync(HttpClient client, string password = SeedHelpers.DefaultPassword)
+        => client.PostAsJsonAsync("/api/me/2fa/disable/request", new { Password = password });
+
+    private static Task<HttpResponseMessage> DisableAsync(HttpClient client, string code)
+        => client.PostAsJsonAsync("/api/me/2fa/disable", new { Password = SeedHelpers.DefaultPassword, Code = code });
 
     private WebApplicationFactory<Program> CreatePublicDemoHost(bool accountsEnabled = true, CapturingEmailService? mail = null)
         => Factory.WithWebHostBuilder(builder =>
@@ -252,6 +375,13 @@ public class MeEndpointsTests : IntegrationTestBase
     private sealed class CapturingEmailService : StubEmailService
     {
         public string? LastCode { get; set; }
+        public string? DisableCode { get; private set; }
+
+        public override Task SendTwoFactorDisableCodeAsync(string email, string code, CancellationToken ct = default)
+        {
+            DisableCode = code;
+            return Task.CompletedTask;
+        }
 
         public override Task Send2faCodeAsync(string email, string code, CancellationToken ct = default)
         {

@@ -28,5 +28,6 @@ public interface IUserProfileService
     Task<bool> ConfirmAccountDeletionAsync(string code);
     Task<bool> Enable2faAsync();
     Task<bool> Confirm2faAsync(string code);
-    Task<bool> Disable2faAsync(string password);
+    Task<ApiResponse<object>> RequestDisable2faAsync(string password);
+    Task<ApiResponse<object>> Disable2faAsync(string password, string code);
 }
