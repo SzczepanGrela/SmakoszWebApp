@@ -184,7 +184,7 @@ else
                         </div>
                     }
                     <div class="d-flex gap-2 mt-3">
-                        @if (!PortfolioReadOnly)
+                        @if (!PortfolioReadOnly || PublicAccountsEnabled)
                         {
                             <AuthorizeView>
                                 <Authorized>
@@ -336,6 +336,9 @@ else
 }
 
 @code {
+    [CascadingParameter(Name = "PublicAccountsEnabled")]
+    public bool PublicAccountsEnabled { get; set; }
+
     [CascadingParameter(Name = "PortfolioReadOnly")]
     public bool PortfolioReadOnly { get; set; }
 

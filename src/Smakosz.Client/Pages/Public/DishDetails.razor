@@ -36,7 +36,7 @@ else
                             </a>
                         }
                     </div>
-                    @if (!PortfolioReadOnly)
+                    @if (!PortfolioReadOnly || PublicAccountsEnabled)
                     {
                         <AuthorizeView>
                             <Authorized>
@@ -223,6 +223,9 @@ else
 }
 
 @code {
+    [CascadingParameter(Name = "PublicAccountsEnabled")]
+    public bool PublicAccountsEnabled { get; set; }
+
     [CascadingParameter(Name = "PortfolioReadOnly")]
     public bool PortfolioReadOnly { get; set; }
 

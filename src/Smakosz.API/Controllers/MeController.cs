@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
+using Smakosz.API.Middleware;
 using Smakosz.Application.Common.Models;
 using Smakosz.Application.Features.Me.Commands.ChangePassword;
 using Smakosz.Application.Features.Me.Commands.FavoriteRestaurant;
@@ -30,6 +32,7 @@ using Smakosz.Application.Features.Me.Queries.GetMySessions;
 using Smakosz.Application.Features.Me.Queries.GetNotificationSettings;
 using Smakosz.Application.Features.Me.Queries.GetSavedDishes;
 using Smakosz.Application.Features.Me.Queries.GetUnreadNotificationCount;
+using Smakosz.Infrastructure.Configuration;
 
 namespace Smakosz.API.Controllers;
 
@@ -54,13 +57,19 @@ public class MeController : ApiController
     }
 
     [HttpPut]
+    [PublicAccountWrite]
     public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileCommand command)
     {
+        if (PublicAccounts.IsPublicHost(_configuration, Request.Host.Host))
+            command = command with { Bio = null, AvatarUrl = null };
+
         var result = await _mediator.Send(command);
         return ToNoContentResult(result);
     }
 
     [HttpPut("password")]
+    [PublicAccountWrite]
+    [EnableRateLimiting("auth")]
     public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordCommand command)
     {
         var result = await _mediator.Send(command);
@@ -109,6 +118,7 @@ public class MeController : ApiController
     }
 
     [HttpPost("saved-dishes/{dishSlug}")]
+    [PublicAccountWrite]
     public async Task<IActionResult> SaveDish(string dishSlug)
     {
         var result = await _mediator.Send(new SaveDishCommand(dishSlug));
@@ -116,6 +126,7 @@ public class MeController : ApiController
     }
 
     [HttpDelete("saved-dishes/{dishSlug}")]
+    [PublicAccountWrite]
     public async Task<IActionResult> UnsaveDish(string dishSlug)
     {
         var result = await _mediator.Send(new UnsaveDishCommand(dishSlug));
@@ -132,6 +143,7 @@ public class MeController : ApiController
     }
 
     [HttpPost("favorite-restaurants/{restaurantSlug}")]
+    [PublicAccountWrite]
     public async Task<IActionResult> FavoriteRestaurant(string restaurantSlug)
     {
         var result = await _mediator.Send(new FavoriteRestaurantCommand(restaurantSlug));
@@ -139,6 +151,7 @@ public class MeController : ApiController
     }
 
     [HttpDelete("favorite-restaurants/{restaurantSlug}")]
+    [PublicAccountWrite]
     public async Task<IActionResult> UnfavoriteRestaurant(string restaurantSlug)
     {
         var result = await _mediator.Send(new UnfavoriteRestaurantCommand(restaurantSlug));
@@ -153,6 +166,7 @@ public class MeController : ApiController
     }
 
     [HttpDelete("sessions/{sessionId:long}")]
+    [PublicAccountWrite]
     public async Task<IActionResult> RevokeSession(long sessionId)
     {
         var result = await _mediator.Send(new RevokeSessionCommand(sessionId));
@@ -160,6 +174,7 @@ public class MeController : ApiController
     }
 
     [HttpDelete("sessions")]
+    [PublicAccountWrite]
     public async Task<IActionResult> RevokeAllSessions()
     {
         var result = await _mediator.Send(new RevokeAllSessionsCommand());
@@ -234,6 +249,8 @@ public class MeController : ApiController
     }
 
     [HttpPost("2fa/enable")]
+    [PublicAccountWrite]
+    [EnableRateLimiting("auth")]
     public async Task<IActionResult> Enable2fa()
     {
         var result = await _mediator.Send(new Enable2faCommand());
@@ -241,6 +258,8 @@ public class MeController : ApiController
     }
 
     [HttpPost("2fa/confirm")]
+    [PublicAccountWrite]
+    [EnableRateLimiting("auth")]
     public async Task<IActionResult> Confirm2fa([FromBody] Confirm2faCommand command)
     {
         var result = await _mediator.Send(command);
@@ -248,6 +267,8 @@ public class MeController : ApiController
     }
 
     [HttpPost("2fa/disable")]
+    [PublicAccountWrite]
+    [EnableRateLimiting("auth")]
     public async Task<IActionResult> Disable2fa([FromBody] Disable2faCommand command)
     {
         var result = await _mediator.Send(command);
@@ -255,6 +276,8 @@ public class MeController : ApiController
     }
 
     [HttpPost("delete-account/request")]
+    [PublicAccountWrite]
+    [EnableRateLimiting("auth")]
     public async Task<IActionResult> RequestAccountDeletion([FromBody] RequestAccountDeletionCommand command)
     {
         var result = await _mediator.Send(command);
@@ -262,6 +285,8 @@ public class MeController : ApiController
     }
 
     [HttpPost("delete-account/confirm")]
+    [PublicAccountWrite]
+    [EnableRateLimiting("auth")]
     public async Task<IActionResult> ConfirmAccountDeletion([FromBody] ConfirmAccountDeletionCommand command)
     {
         var result = await _mediator.Send(command);
@@ -277,7 +302,7 @@ public class MeController : ApiController
 
     [HttpPut("avatar")]
     [Consumes("multipart/form-data")]
-    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("upload")]
+    [EnableRateLimiting("upload")]
     public async Task<IActionResult> UploadAvatar(IFormFile file)
     {
         using var stream = file.OpenReadStream();
