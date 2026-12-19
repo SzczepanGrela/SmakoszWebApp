@@ -52,12 +52,13 @@ public class SecurityNotificationService : ISecurityNotificationService
         };
         return CreateNotificationAsync(
             userId,
-            $"security:two_factor_disabled:{userId}",
+            $"security:two_factor_disabled:{userId}:{Guid.NewGuid():N}",
             "Dwuskładnikowe uwierzytelnianie zostało wyłączone",
             "2FA zostało wyłączone. Twoje konto jest mniej bezpieczne.",
             metadata,
-            TimeSpan.FromHours(1),
-            ct);
+            TimeSpan.Zero,
+            ct,
+            requireEmail: true);
     }
 
     public Task NotifyAccountLockedAsync(int userId, int failedAttempts, DateTime lockUntil, string? ipAddress, string? countryCode, string? userAgent, CancellationToken ct = default)
@@ -111,14 +112,14 @@ public class SecurityNotificationService : ISecurityNotificationService
             ct);
     }
 
-    private async Task CreateNotificationAsync(int userId, string groupKey, string title, string message, object metadata, TimeSpan groupWindow, CancellationToken ct)
+    private async Task CreateNotificationAsync(int userId, string groupKey, string title, string message, object metadata, TimeSpan groupWindow, CancellationToken ct, bool requireEmail = false)
     {
         var settings = await _db.UserNotificationSettings.FirstOrDefaultAsync(s => s.UserId == userId, ct);
-        var emailEnabled = settings?.EmailSecurity ?? true;
+        var emailEnabled = requireEmail || (settings?.EmailSecurity ?? true);
         var pushEnabled = settings?.PushSecurity ?? false;
 
         var windowStart = DateTime.UtcNow - groupWindow;
-        var existing = await _db.Notifications
+        var existing = groupWindow == TimeSpan.Zero ? null : await _db.Notifications
             .FirstOrDefaultAsync(n => n.UserId == userId
                 && n.GroupKey == groupKey
                 && n.CreatedAt >= windowStart

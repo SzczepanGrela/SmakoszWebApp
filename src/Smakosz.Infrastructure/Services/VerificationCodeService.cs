@@ -32,6 +32,15 @@ public class VerificationCodeService : IVerificationCodeService
         return await CreateCodeInternalAsync(userId, type, TimeSpan.FromMinutes(ttlMinutes), payload, ct);
     }
 
+    public async Task<bool> TryReserveAttemptAsync(int verificationCodeId, int maxAttempts, CancellationToken ct)
+    {
+        var updated = await _db.VerificationCodes
+            .Where(x => x.VerificationCodeId == verificationCodeId
+                && x.ExpiresAt > DateTime.UtcNow && x.AttemptsCount < maxAttempts)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.AttemptsCount, x => x.AttemptsCount + 1), ct);
+        return updated == 1;
+    }
+
     private async Task<string> CreateCodeInternalAsync(int userId, VerificationCodeType type, TimeSpan ttl, string? payload, CancellationToken ct)
     {
         var code = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();

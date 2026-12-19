@@ -122,9 +122,9 @@ public class UserProfileService : IUserProfileService
         return response.Success;
     }
 
-    public async Task<bool> Disable2faAsync(string password)
-    {
-        var response = await _api.PostApiResponseAsync<object>("/api/me/2fa/disable", new { Password = password });
-        return response.Success;
-    }
+    public Task<ApiResponse<object>> RequestDisable2faAsync(string password)
+        => _api.PostApiResponseAsync<object>("/api/me/2fa/disable/request", new { Password = password });
+
+    public Task<ApiResponse<object>> Disable2faAsync(string password, string code)
+        => _api.PostApiResponseAsync<object>("/api/me/2fa/disable", new { Password = password, Code = code });
 }

@@ -266,6 +266,15 @@ public class MeController : ApiController
         return ToNoContentResult(result);
     }
 
+    [HttpPost("2fa/disable/request")]
+    [PublicAccountWrite]
+    [EnableRateLimiting("auth")]
+    public async Task<IActionResult> RequestDisable2fa([FromBody] RequestDisable2faCommand command)
+    {
+        var result = await _mediator.Send(command);
+        return ToNoContentResult(result);
+    }
+
     [HttpPost("2fa/disable")]
     [PublicAccountWrite]
     [EnableRateLimiting("auth")]

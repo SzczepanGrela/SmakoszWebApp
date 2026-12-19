@@ -12,6 +12,9 @@ public class StubEmailService : IEmailService
     public Task SendPasswordResetAsync(string email, string code, CancellationToken ct = default)
         => Task.CompletedTask;
 
+    public virtual Task SendTwoFactorDisableCodeAsync(string email, string code, CancellationToken ct = default)
+        => Task.CompletedTask;
+
     public virtual Task Send2faCodeAsync(string email, string code, CancellationToken ct = default)
         => Task.CompletedTask;
 

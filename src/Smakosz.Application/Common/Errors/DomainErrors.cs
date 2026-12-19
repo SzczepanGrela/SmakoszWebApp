@@ -45,6 +45,9 @@ public static class DomainErrors
         public static readonly Error TwoFactorAlreadyEnabled =
             Error.Conflict("AUTH_2FA_ALREADY_ENABLED", "Weryfikacja dwuetapowa jest już włączona");
 
+        public static readonly Error TwoFactorDisableCodeLimited =
+            Error.Validation("AUTH_2FA_DISABLE_CODE_LIMITED", "Odczekaj minutę przed wysłaniem kolejnego kodu.");
+
         public static readonly Error TwoFactorNotEnabled =
             Error.Conflict("AUTH_2FA_NOT_ENABLED", "Weryfikacja dwuetapowa nie jest włączona");
     }
