@@ -2,6 +2,7 @@
 @layout Smakosz.Client.Layout.AuthLayout
 @inject Smakosz.Client.Services.IAuthService AuthService
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 <PageTitle>Logowanie - Smakosz</PageTitle>
 
@@ -12,14 +13,14 @@
     <div class="alert alert-danger"><i class="fa-solid fa-circle-exclamation me-2"></i>@_error</div>
 }
 
-<EditForm Model="_model" OnValidSubmit="HandleLogin">
+<EditForm Model="_model" OnValidSubmit="HandleLogin" id="login-form">
     <div class="mb-3">
         <label class="form-label">Email</label>
-        <input type="email" class="form-control" @bind="_model.Email" required autocomplete="username" />
+        <input type="email" name="email" class="form-control" @bind="_model.Email" required autocomplete="username" />
     </div>
     <div class="mb-3">
         <label class="form-label">Hasło</label>
-        <Smakosz.Client.Components.PasswordInput Value="@_model.Password" ValueChanged="v => _model.Password = v" Autocomplete="current-password" />
+        <Smakosz.Client.Components.PasswordInput Name="password" Value="@_model.Password" ValueChanged="v => _model.Password = v" Autocomplete="current-password" />
     </div>
     <div class="form-check mb-3">
         <input class="form-check-input" type="checkbox" @bind="_model.RememberMe" />
@@ -62,10 +63,17 @@
 
     private async Task HandleLogin()
     {
+        if (_loading)
+            return;
+
         _loading = true;
         _error = null;
         try
         {
+            var fields = await JS.InvokeAsync<Dictionary<string, string>>("smakoszAuthForm.read",
+                "login-form", new[] { "email", "password" });
+            _model.Email = fields["email"];
+            _model.Password = fields["password"];
             _model.TurnstileToken = _turnstileToken;
             var result = await AuthService.LoginAsync(_model);
             if (result.Success)
