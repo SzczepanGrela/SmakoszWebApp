@@ -4,7 +4,7 @@ Smakosz is an engineering thesis project for discovering and reviewing restauran
 
 ## Portfolio demo
 
-[Open the Smakosz demo](https://smakosz.grela.dev/). The sample catalog includes restaurant and dish search, categories, menus and photos. A deployment can also enable public registration and login with email verification. Reviews, corrections, moderation, personalized recommendations and AI-assisted moderation are available in the full thesis setup.
+[Open the Smakosz demo](https://smakosz.grela.dev/). The sample catalog includes restaurant and dish search, categories, menus and photos. The public demo supports email-verified accounts, profile and security settings (including email-based two-factor authentication), saved dishes, and favorite restaurants. Publishing reviews, uploading photos, and submitting catalog corrections require the full thesis setup. The demo runs without AI-assisted moderation, model training, and personalized recommendations.
 
 The thesis prototype explored Neural Collaborative Filtering in PyTorch and served exported ONNX models through the API. A separate GPU worker ran training and assisted moderation, with a Raspberry Pi gateway for Wake-on-LAN. The pipeline is retained in the source. Continuous training on synthetic interactions offered too little product value to justify dedicated hardware and its operating cost, so the portfolio demo uses the simpler deployment.
 

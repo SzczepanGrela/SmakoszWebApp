@@ -17,15 +17,21 @@
                 <a href="/profile" class="list-group-item list-group-item-action">
                     <i class="fa-solid fa-user me-2"></i>Profil
                 </a>
-                <a href="/profile/settings" class="list-group-item list-group-item-action">
-                    <i class="fa-solid fa-gear me-2"></i>Ustawienia
-                </a>
+                @if (!PortfolioReadOnly)
+                {
+                    <a href="/profile/settings" class="list-group-item list-group-item-action">
+                        <i class="fa-solid fa-gear me-2"></i>Ustawienia
+                    </a>
+                }
                 <a href="/profile/security" class="list-group-item list-group-item-action active">
                     <i class="fa-solid fa-shield-halved me-2"></i>Bezpieczeństwo
                 </a>
-                <a href="/profile/notifications" class="list-group-item list-group-item-action">
-                    <i class="fa-solid fa-bell me-2"></i>Powiadomienia
-                </a>
+                @if (!PortfolioReadOnly)
+                {
+                    <a href="/profile/notifications" class="list-group-item list-group-item-action">
+                        <i class="fa-solid fa-bell me-2"></i>Powiadomienia
+                    </a>
+                }
             </div>
         </div>
 
@@ -338,6 +344,9 @@
 }
 
 @code {
+    [CascadingParameter(Name = "PortfolioReadOnly")]
+    public bool PortfolioReadOnly { get; set; }
+
     private MyProfileDto? _profile;
     private List<SessionDto>? _sessions;
     private bool _loadingSessions = true;

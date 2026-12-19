@@ -2,7 +2,6 @@
 @attribute [Microsoft.AspNetCore.Authorization.Authorize]
 @inject IUserProfileService UserProfileService
 @inject ToastService Toast
-@inject NavigationManager Navigation
 
 <PageTitle>Mój profil - Smakosz</PageTitle>
 
@@ -31,25 +30,27 @@
                         <h4 class="fw-bold mb-1">@_profile.Username</h4>
                         <p class="text-muted mb-3">@_profile.Email</p>
 
-                        <div class="d-flex justify-content-center gap-2 gap-md-4 mb-3">
-                            <div class="text-center">
-                                <div class="fw-bold">@_profile.ReviewCount</div>
-                                <small class="text-muted">Recenzje</small>
+                        @if (!PortfolioReadOnly)
+                        {
+                            <div class="d-flex justify-content-center gap-2 gap-md-4 mb-3">
+                                <div class="text-center">
+                                    <div class="fw-bold">@_profile.ReviewCount</div>
+                                    <small class="text-muted">Recenzje</small>
+                                </div>
+                                <div class="text-center">
+                                    <a href="/followers" class="text-decoration-none" style="color:var(--text-color);">
+                                        <div class="fw-bold">@_profile.FollowersCount</div>
+                                        <small class="text-muted">Obserwujący</small>
+                                    </a>
+                                </div>
+                                <div class="text-center">
+                                    <a href="/following" class="text-decoration-none" style="color:var(--text-color);">
+                                        <div class="fw-bold">@_profile.FollowingCount</div>
+                                        <small class="text-muted">Obserwowani</small>
+                                    </a>
+                                </div>
                             </div>
-                            <div class="text-center">
-                                <a href="/followers" class="text-decoration-none" style="color:var(--text-color);">
-                                    <div class="fw-bold">@_profile.FollowersCount</div>
-                                    <small class="text-muted">Obserwujący</small>
-                                </a>
-                            </div>
-                            <div class="text-center">
-                                <a href="/following" class="text-decoration-none" style="color:var(--text-color);">
-                                    <div class="fw-bold">@_profile.FollowingCount</div>
-                                    <small class="text-muted">Obserwowani</small>
-                                </a>
-                            </div>
-                        </div>
-
+                        }
                         <small class="text-muted">
                             <i class="fa-solid fa-calendar me-1"></i>Dołączył/a @FormatPolishDate(_profile.CreatedAt)
                         </small>
@@ -58,17 +59,23 @@
 
                 <div class="list-group mt-3 shadow-sm">
                     <a href="/saved" class="list-group-item list-group-item-action">
-                        <i class="fa-solid fa-bookmark me-2"></i>Zapisane dania
+                        <i class="fa-solid fa-bookmark me-2"></i>Zapisane
                     </a>
-                    <a href="/profile/settings" class="list-group-item list-group-item-action">
-                        <i class="fa-solid fa-gear me-2"></i>Ustawienia
-                    </a>
+                    @if (!PortfolioReadOnly)
+                    {
+                        <a href="/profile/settings" class="list-group-item list-group-item-action">
+                            <i class="fa-solid fa-gear me-2"></i>Ustawienia
+                        </a>
+                    }
                     <a href="/profile/security" class="list-group-item list-group-item-action">
                         <i class="fa-solid fa-shield-halved me-2"></i>Bezpieczeństwo
                     </a>
-                    <a href="/profile/notifications" class="list-group-item list-group-item-action">
-                        <i class="fa-solid fa-bell me-2"></i>Powiadomienia
-                    </a>
+                    @if (!PortfolioReadOnly)
+                    {
+                        <a href="/profile/notifications" class="list-group-item list-group-item-action">
+                            <i class="fa-solid fa-bell me-2"></i>Powiadomienia
+                        </a>
+                    }
                 </div>
             </div>
 
@@ -95,20 +102,30 @@
                         {
                             <EditForm Model="_profile" OnValidSubmit="HandleSave">
                                 <div class="mb-3">
-                                    <label class="form-label fw-medium">Nazwa użytkownika</label>
-                                    <input type="text" class="form-control" @bind="_profile.Username" readonly />
-                                    <small class="text-muted">Nazwy użytkownika nie można zmieniać.</small>
+                                    <label class="form-label fw-medium" for="profile-username">Nazwa użytkownika</label>
+                                    <input id="profile-username" type="text" class="form-control" @bind="_profile.Username"
+                                           readonly="@(!PortfolioReadOnly)" required />
+                                    @if (!PortfolioReadOnly)
+                                    {
+                                        <small class="text-muted">Nazwy użytkownika nie można zmieniać.</small>
+                                    }
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label fw-medium">Email</label>
                                     <input type="email" class="form-control" @bind="_profile.Email" readonly />
-                                    <small class="text-muted">Aby zmienić email, skontaktuj się z nami.</small>
+                                    @if (!PortfolioReadOnly)
+                                    {
+                                        <small class="text-muted">Aby zmienić email, skontaktuj się z nami.</small>
+                                    }
                                 </div>
-                                <div class="mb-3">
-                                    <label class="form-label fw-medium">Zdjęcie profilowe</label>
-                                    <AvatarPicker CurrentImageUrl="@_profile.AvatarUrl"
-                                                  OnImageUploaded="url => _profile.AvatarUrl = url" />
-                                </div>
+                                @if (!PortfolioReadOnly)
+                                {
+                                    <div class="mb-3">
+                                        <label class="form-label fw-medium">Zdjęcie profilowe</label>
+                                        <AvatarPicker CurrentImageUrl="@_profile.AvatarUrl"
+                                                      OnImageUploaded="url => _profile.AvatarUrl = url" />
+                                    </div>
+                                }
                                 <div class="d-flex gap-2">
                                     <button type="submit" class="btn btn-primary" disabled="@_saving">
                                         @if (_saving)
@@ -136,35 +153,41 @@
                     </div>
                 </div>
 
-                <div class="card shadow-sm mt-4">
-                    <div class="card-header">
-                        <h5 class="mb-0"><i class="fa-solid fa-comments me-2"></i>Moje recenzje</h5>
-                    </div>
-                    <div class="card-body">
-                        @if (_reviews != null && _reviews.Data.Any())
-                        {
-                            @foreach (var review in _reviews.Data)
+                @if (!PortfolioReadOnly)
+                {
+                    <div class="card shadow-sm mt-4">
+                        <div class="card-header">
+                            <h5 class="mb-0"><i class="fa-solid fa-comments me-2"></i>Moje recenzje</h5>
+                        </div>
+                        <div class="card-body">
+                            @if (_reviews != null && _reviews.Data.Any())
                             {
-                                <ReviewCard Review="@review" />
+                                @foreach (var review in _reviews.Data)
+                                {
+                                    <ReviewCard Review="@review" />
+                                }
+                                @if (_reviews.Pagination.TotalPages > 1)
+                                {
+                                    <Pagination Info="@_reviews.Pagination" OnPageChange="LoadReviews" />
+                                }
                             }
-                            @if (_reviews.Pagination.TotalPages > 1)
+                            else
                             {
-                                <Pagination Info="@_reviews.Pagination" OnPageChange="LoadReviews" />
+                                <EmptyState Icon="fa-solid fa-comments" Title="Brak recenzji"
+                                            Description="Nie napisałeś/aś jeszcze żadnej recenzji." />
                             }
-                        }
-                        else
-                        {
-                            <EmptyState Icon="fa-solid fa-comments" Title="Brak recenzji"
-                                        Description="Nie napisałeś/aś jeszcze żadnej recenzji." />
-                        }
+                        </div>
                     </div>
-                </div>
+                }
             </div>
         </div>
     }
 </div>
 
 @code {
+    [CascadingParameter(Name = "PortfolioReadOnly")]
+    public bool PortfolioReadOnly { get; set; }
+
     private MyProfileDto? _profile;
     private MyProfileDto? _profileBackup;
     private PagedResult<ReviewCardDto>? _reviews;
@@ -176,7 +199,8 @@
     protected override async Task OnInitializedAsync()
     {
         _profile = await UserProfileService.GetMyProfileAsync();
-        _reviews = await UserProfileService.GetMyReviewsAsync();
+        if (!PortfolioReadOnly)
+            _reviews = await UserProfileService.GetMyReviewsAsync();
         _loading = false;
     }
 
@@ -194,6 +218,7 @@
             Username = _profile.Username,
             Email = _profile.Email,
             AvatarUrl = _profile.AvatarUrl,
+            AvatarBlurhash = _profile.AvatarBlurhash,
             Role = _profile.Role,
             EmailVerified = _profile.EmailVerified,
             Is2faEnabled = _profile.Is2faEnabled,
@@ -228,7 +253,8 @@
     {
         _saving = true;
         _error = null;
-        var success = await UserProfileService.UpdateProfileAsync(_profile!);
+        var update = PortfolioReadOnly ? new MyProfileDto { Username = _profile!.Username } : _profile!;
+        var success = await UserProfileService.UpdateProfileAsync(update);
         if (success)
         {
             _editMode = false;
