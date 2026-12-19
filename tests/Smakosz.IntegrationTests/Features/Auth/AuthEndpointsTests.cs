@@ -85,13 +85,34 @@ public class AuthEndpointsTests : IntegrationTestBase
         login.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
-    private async Task RegisterWithKnownCodeAsync(HttpClient browser)
+    [Theory]
+    [InlineData("SecurePass123!")]
+    [InlineData(" Zażółć123! ")]
+    public async Task VerifiedRegistration_CanSignInWithTheSamePasswordAfterLogout(string password)
+    {
+        using var browser = Factory.CreateClient();
+        await RegisterWithKnownCodeAsync(browser, password);
+
+        const string email = "nowy@smakosz.test";
+        var verified = await browser.PostAsJsonAsync("/api/auth/verify-email", new { Email = email, Code = "123456" });
+        verified.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await browser.GetAsync("/api/auth/me")).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        (await browser.PostAsync("/api/auth/logout", content: null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await browser.GetAsync("/api/auth/me")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        var login = await browser.PostAsJsonAsync("/api/auth/login", new { Email = email, Password = password, TurnstileToken = "test-token" });
+        login.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await browser.GetAsync("/api/auth/me")).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    private async Task RegisterWithKnownCodeAsync(HttpClient browser, string password = "SecurePass123!")
     {
         var response = await browser.PostAsJsonAsync("/api/auth/register", new
         {
             Username = "nowy-uzytkownik",
             Email = "nowy@smakosz.test",
-            Password = "SecurePass123!",
+            Password = password,
             TurnstileToken = "test-token"
         });
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
