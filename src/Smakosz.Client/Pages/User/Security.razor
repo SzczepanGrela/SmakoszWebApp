@@ -242,7 +242,7 @@
                     <h5 class="modal-title">
                         <i class="fa-solid fa-shield-halved me-2"></i>Wyłącz weryfikację dwuetapową
                     </h5>
-                    <button type="button" class="btn-close" @onclick="CloseDisable2faModal"></button>
+                    <button type="button" class="btn-close" @onclick="CloseDisable2faModal" disabled="@_disable2faProcessing" aria-label="Zamknij"></button>
                 </div>
                 <div class="modal-body">
                     @if (!string.IsNullOrEmpty(_disable2faError))
@@ -251,22 +251,35 @@
                             <i class="fa-solid fa-circle-exclamation me-2"></i>@_disable2faError
                         </div>
                     }
-                    <p>Aby wyłączyć weryfikację dwuetapową, wprowadź swoje hasło.</p>
+                    <p>Wyłączenie 2FA wymaga hasła i kodu z wiadomości e-mail.</p>
                     <div class="mb-3">
                         <label class="form-label fw-medium">Hasło</label>
                         <PasswordInput Value="@_disable2faPassword"
                                        ValueChanged="v => _disable2faPassword = v"
-                                       Placeholder="Wprowadź hasło" />
+                                       Placeholder="Wprowadź hasło" Autocomplete="current-password" />
                     </div>
+                    @if (_disable2faCodeSent)
+                    {
+                        <div class="mb-3">
+                            <label class="form-label fw-medium" for="disable-2fa-code">Kod z e-maila</label>
+                            <input id="disable-2fa-code" class="form-control" type="text"
+                                   inputmode="numeric" autocomplete="one-time-code" maxlength="6"
+                                   @bind="_disable2faCode" />
+                            <small class="text-muted">Kod jest ważny przez 10 minut.</small>
+                        </div>
+                        <button type="button" class="btn btn-link p-0" @onclick="HandleRequestDisable2fa" disabled="@_disable2faProcessing">
+                            Wyślij nowy kod
+                        </button>
+                    }
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" @onclick="CloseDisable2faModal" disabled="@_disable2faProcessing">Anuluj</button>
-                    <button type="button" class="btn btn-danger" @onclick="HandleDisable2fa" disabled="@_disable2faProcessing">
+                    <button type="button" class="btn @(_disable2faCodeSent ? "btn-danger" : "btn-primary")" @onclick="HandleDisable2fa" disabled="@_disable2faProcessing">
                         @if (_disable2faProcessing)
                         {
                             <span class="spinner-border spinner-border-sm me-2"></span>
                         }
-                        Wyłącz 2FA
+                        @(_disable2faCodeSent ? "Wyłącz 2FA" : "Wyślij kod")
                     </button>
                 </div>
             </div>
@@ -366,6 +379,8 @@
 
     private bool _showDisable2faModal;
     private string _disable2faPassword = "";
+    private string _disable2faCode = "";
+    private bool _disable2faCodeSent;
     private bool _disable2faProcessing;
     private string? _disable2faError;
 
@@ -515,20 +530,48 @@
         _2faError = null;
     }
 
-    private async Task HandleDisable2fa()
+    private async Task HandleRequestDisable2fa()
     {
         _disable2faError = null;
-
-        if (string.IsNullOrWhiteSpace(_disable2faPassword))
+        if (string.IsNullOrEmpty(_disable2faPassword))
         {
             _disable2faError = "Wprowadź hasło.";
             return;
         }
 
         _disable2faProcessing = true;
-        var success = await UserProfileService.Disable2faAsync(_disable2faPassword);
+        var response = await UserProfileService.RequestDisable2faAsync(_disable2faPassword);
+        _disable2faProcessing = false;
+        if (response.Success)
+        {
+            _disable2faCodeSent = true;
+            _disable2faCode = "";
+        }
+        else
+        {
+            _disable2faError = response.Error?.Message ?? "Nie udało się wysłać kodu. Spróbuj ponownie.";
+        }
+    }
 
-        if (success)
+    private async Task HandleDisable2fa()
+    {
+        if (!_disable2faCodeSent)
+        {
+            await HandleRequestDisable2fa();
+            return;
+        }
+
+        _disable2faError = null;
+        if (string.IsNullOrEmpty(_disable2faPassword) || _disable2faCode.Length != 6 || !_disable2faCode.All(char.IsAsciiDigit))
+        {
+            _disable2faError = "Wprowadź hasło i sześciocyfrowy kod z e-maila.";
+            return;
+        }
+
+        _disable2faProcessing = true;
+        var response = await UserProfileService.Disable2faAsync(_disable2faPassword, _disable2faCode);
+
+        if (response.Success)
         {
             CloseDisable2faModal();
             _2faSuccess = true;
@@ -538,7 +581,7 @@
         }
         else
         {
-            _disable2faError = "Nieprawidłowe hasło lub nie można wyłączyć 2FA.";
+            _disable2faError = response.Error?.Message ?? "Nie udało się wyłączyć 2FA. Spróbuj ponownie.";
         }
         _disable2faProcessing = false;
     }
@@ -547,6 +590,8 @@
     {
         _showDisable2faModal = false;
         _disable2faPassword = "";
+        _disable2faCode = "";
+        _disable2faCodeSent = false;
         _disable2faError = null;
     }
 
