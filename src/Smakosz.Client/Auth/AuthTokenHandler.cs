@@ -2,9 +2,7 @@ using System.Net;
 
 namespace Smakosz.Client.Auth;
 
-// After cookie-based auth migration this handler no longer injects Bearer headers. Its sole job is to
-// retry a request once when the response is 401 and the refresh service successfully rotates the cookie.
-// HttpRequestMessage cannot be reused after Send so we have to clone it before the retry.
+// Retry a protected request once after a successful session refresh.
 public class AuthTokenHandler : DelegatingHandler
 {
     private readonly ITokenRefreshService _refresh;
@@ -17,7 +15,11 @@ public class AuthTokenHandler : DelegatingHandler
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var response = await base.SendAsync(request, cancellationToken);
-        if (response.StatusCode != HttpStatusCode.Unauthorized)
+        // Authentication actions can return 401 for submitted credentials or challenges.
+        // Replaying them can consume a one-time challenge twice and mask the original error.
+        var isAuthAction = request.Method == HttpMethod.Post
+            && request.RequestUri?.AbsolutePath.StartsWith("/api/auth/", StringComparison.OrdinalIgnoreCase) == true;
+        if (response.StatusCode != HttpStatusCode.Unauthorized || isAuthAction)
             return response;
 
         var refreshed = await _refresh.TryRefreshAsync(cancellationToken);
