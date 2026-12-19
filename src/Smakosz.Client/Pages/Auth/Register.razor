@@ -3,6 +3,7 @@
 @inject Smakosz.Client.Services.IAuthService AuthService
 @inject Smakosz.Client.Services.IPublicConfigService ConfigService
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 <PageTitle>Rejestracja - Smakosz</PageTitle>
 
@@ -13,18 +14,18 @@
     <div class="alert alert-danger"><i class="fa-solid fa-circle-exclamation me-2"></i>@_error</div>
 }
 
-<EditForm Model="_model" OnValidSubmit="HandleRegister">
+<EditForm Model="_model" OnValidSubmit="HandleRegister" id="register-form">
     <div class="mb-3">
         <label class="form-label">Nazwa użytkownika</label>
-        <input type="text" class="form-control" @bind="_model.Username" required minlength="@_usernameMin" maxlength="@_usernameMax" autocomplete="username" />
+        <input type="text" name="username" class="form-control" @bind="_model.Username" required minlength="@_usernameMin" maxlength="@_usernameMax" autocomplete="nickname" />
     </div>
     <div class="mb-3">
         <label class="form-label">Email</label>
-        <input type="email" class="form-control" @bind="_model.Email" required autocomplete="email" />
+        <input type="email" name="email" class="form-control" @bind="_model.Email" required autocomplete="username" />
     </div>
     <div class="mb-3">
         <label class="form-label">Hasło</label>
-        <Smakosz.Client.Components.PasswordInput Value="@_model.Password" ValueChanged="v => _model.Password = v" Placeholder="@($"Min. {_passwordMin} znaków")" Autocomplete="new-password" />
+        <Smakosz.Client.Components.PasswordInput Name="password" Value="@_model.Password" ValueChanged="v => _model.Password = v" Placeholder="@($"Min. {_passwordMin} znaków")" Autocomplete="new-password" />
     </div>
     <div class="mb-3">
         <Smakosz.Client.Components.TurnstileWidget @ref="_turnstileWidget" OnVerified="t => _turnstileToken = t" />
@@ -58,10 +59,18 @@
 
     private async Task HandleRegister()
     {
+        if (_loading)
+            return;
+
         _loading = true;
         _error = null;
         try
         {
+            var fields = await JS.InvokeAsync<Dictionary<string, string>>("smakoszAuthForm.read",
+                "register-form", new[] { "username", "email", "password" });
+            _model.Username = fields["username"];
+            _model.Email = fields["email"];
+            _model.Password = fields["password"];
             _model.TurnstileToken = _turnstileToken;
             var result = await AuthService.RegisterAsync(_model);
             if (result.Success)

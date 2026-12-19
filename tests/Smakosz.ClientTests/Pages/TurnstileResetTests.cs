@@ -16,6 +16,8 @@ public class TurnstileResetTests : BunitTestBase
     [Fact]
     public void Login_OnError_ResetsTurnstile()
     {
+        JSInterop.Setup<Dictionary<string, string>>("smakoszAuthForm.read", _ => true)
+            .SetResult(new() { ["email"] = "test@test.com", ["password"] = "password-in-form" });
         var auth = Services.GetRequiredService<IAuthService>();
         auth.LoginAsync(Arg.Any<LoginRequest>())
             .Returns(new ApiResponse<LoginResponse>
@@ -30,12 +32,16 @@ public class TurnstileResetTests : BunitTestBase
         cut.Find("form").Submit();
 
         cut.WaitForState(() => cut.Markup.Contains("Bad credentials") || cut.Markup.Contains("Nieprawidłowy"));
+        cut.WaitForAssertion(() => auth.Received(1).LoginAsync(Arg.Is<LoginRequest>(r =>
+            r.Email == "test@test.com" && r.Password == "password-in-form")));
         cut.WaitForAssertion(() => JSInterop.VerifyInvoke("smakoszTurnstile.reset"));
     }
 
     [Fact]
     public void Register_OnError_ResetsTurnstile()
     {
+        JSInterop.Setup<Dictionary<string, string>>("smakoszAuthForm.read", _ => true)
+            .SetResult(new() { ["username"] = "newuser", ["email"] = "test@test.com", ["password"] = "password-in-form" });
         var auth = Services.GetRequiredService<IAuthService>();
         auth.RegisterAsync(Arg.Any<RegisterRequest>())
             .Returns(new ApiResponse<object>
@@ -50,6 +56,8 @@ public class TurnstileResetTests : BunitTestBase
         cut.Find("input[type='password']").Input("password123");
         cut.Find("form").Submit();
 
+        cut.WaitForAssertion(() => auth.Received(1).RegisterAsync(Arg.Is<RegisterRequest>(r =>
+            r.Username == "newuser" && r.Email == "test@test.com" && r.Password == "password-in-form")));
         cut.WaitForAssertion(() => JSInterop.VerifyInvoke("smakoszTurnstile.reset"));
     }
 
