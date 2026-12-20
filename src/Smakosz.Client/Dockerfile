@@ -17,9 +17,11 @@ COPY src/Smakosz.Client/ src/Smakosz.Client/
 RUN test -f src/Smakosz.Client/wwwroot/appsettings.json \
     || echo '{}' > src/Smakosz.Client/wwwroot/appsettings.json
 RUN dotnet publish src/Smakosz.Client/Smakosz.Client.csproj -c Release -o /app/publish --no-restore
+RUN sh src/Smakosz.Client/prepare-nginx-config.sh /app/publish/wwwroot/index.html \
+      src/Smakosz.Client/nginx.conf /app/publish/nginx.conf
 
 FROM nginx:alpine AS runtime
 RUN apk add --no-cache curl
 COPY --from=build /app/publish/wwwroot /usr/share/nginx/html
-COPY src/Smakosz.Client/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/publish/nginx.conf /etc/nginx/conf.d/default.conf
 EXPOSE 80
