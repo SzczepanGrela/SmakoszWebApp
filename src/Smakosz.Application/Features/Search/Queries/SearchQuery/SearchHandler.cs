@@ -149,7 +149,7 @@ public class SearchHandler : IRequestHandler<SearchQuery, ErrorOr<SearchResultDt
         if (request.MaxPrice.HasValue)
             query = query.Where(r => r.PriceLevel <= request.MaxPrice.Value);
 
-        // When the user gave a query and did not override sort, rank by trigram similarity so the most relevant matches surface first; popularity becomes the tiebreak. Explicit sort modes (name/price/trending) bypass relevance.
+        // Prefer a name prefix when two matches have the same trigram score, then use rating and ID.
         // Polish text fields use ICU collation pl-PL-x-icu so polish letters land alphabetically (Lososs Nalesniki Salatka Sushi Slimak Zaba) instead of after Z by raw byte order.
         var (sortBy, sortDir) = (request.SortBy.ToLowerInvariant(), request.SortDir.ToLowerInvariant());
         query = sortBy switch
@@ -161,7 +161,9 @@ public class SearchHandler : IRequestHandler<SearchQuery, ErrorOr<SearchResultDt
             "trending" => query.OrderByDescending(r => r.TrendingScore),
             _ when hasQuery => query
                 .OrderByDescending(r => EF.Functions.TrigramsWordSimilarity(term, r.RestaurantName.ToLower()))
-                .ThenByDescending(r => r.AvgFoodScore),
+                .ThenByDescending(r => r.RestaurantName.ToLower().StartsWith(term))
+                .ThenByDescending(r => r.AvgFoodScore)
+                .ThenBy(r => r.RestaurantId),
             _ when sortDir == "asc" => query.OrderBy(r => r.AvgFoodScore),
             _ => query.OrderByDescending(r => r.AvgFoodScore)
         };
