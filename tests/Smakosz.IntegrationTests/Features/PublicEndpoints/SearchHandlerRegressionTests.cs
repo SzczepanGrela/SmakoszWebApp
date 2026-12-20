@@ -69,14 +69,32 @@ public class SearchHandlerRegressionTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task Search_RankingByQuery_PutsExactPrefixHigherThanFuzzyMatch()
+    public async Task Search_RankingByQuery_BreaksSimilarityTiesByPrefixRatingAndIdAcrossPages()
     {
-        var response = await AnonymousClient.GetAsync("/api/search?type=restaurants&q=Pizza&pageSize=50");
+        await Factory.SeedDataAsync(async db =>
+        {
+            (await db.Restaurants.FindAsync(1))!.AvgFoodScore = 7;
+            (await db.Restaurants.FindAsync(2))!.AvgFoodScore = 10;
 
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var result = await DeserializeResponse<SearchResultDto>(response);
-        result!.Restaurants.Should().NotBeEmpty();
-        result.Restaurants[0].RestaurantName.Should().StartWith("Pizza");
+            var warsaw = BuildRestaurant(9, "Pizza Warsaw", cuisineId: 1);
+            var alpha = BuildRestaurant(10, "Pizza Alpha", cuisineId: 1);
+            var best = BuildRestaurant(11, "Pizza Best", cuisineId: 1);
+            warsaw.AvgFoodScore = alpha.AvgFoodScore = 8;
+            best.AvgFoodScore = 9;
+            db.Restaurants.AddRange(warsaw, alpha, best);
+            await db.SaveChangesAsync();
+        });
+
+        var names = new List<string>();
+        for (var page = 1; page <= 3; page++)
+        {
+            using var response = await AnonymousClient.GetAsync($"/api/search?type=restaurants&q=Pizza&pageSize=2&page={page}");
+            response.StatusCode.Should().Be(HttpStatusCode.OK);
+            var result = await DeserializeResponse<SearchResultDto>(response);
+            names.AddRange(result!.Restaurants.Select(r => r.RestaurantName));
+        }
+
+        names.Should().Equal("Pizza Best", "Pizza Warsaw", "Pizza Alpha", "Pizza Express", "Hut Pizza Master", "Pizzeria Mario");
     }
 
     [Fact]
