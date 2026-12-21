@@ -1,57 +1,58 @@
 using System.Net;
+using MimeKit;
+using MimeKit.Text;
 using Smakosz.Application.Common.Models;
 
 namespace Smakosz.Infrastructure.Services;
 
 public static class EmailTemplateBuilder
 {
-    private const string BrandPrimary = "#D4A574";
-    private const string BrandAccent = "#B8860B";
+    private const string BrandAccent = "#6E391F";
     private const string BrandDark = "#4A3428";
     private const string BrandBackground = "#E8DDD0";
     private const string CodeBackground = "#F2EDE6";
 
-    public static string WrapInLayout(string innerHtml, string logoContentId)
+    public static MimeEntity BuildMessageBody(string innerHtml)
     {
-        var year = DateTime.UtcNow.Year;
-        return $"""
-            <!DOCTYPE html>
-            <html lang="pl">
-            <head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/></head>
-            <body style="margin:0;padding:0;background-color:{BrandBackground};font-family:Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif;">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:{BrandBackground};padding:32px 0;">
-            <tr><td align="center">
-            <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;">
-            <!-- Header -->
-            <tr><td style="background-color:{BrandDark};padding:24px;text-align:center;border-radius:12px 12px 0 0;">
-            <img src="cid:{WebUtility.HtmlEncode(logoContentId)}" alt="" width="36" height="36" style="vertical-align:middle;margin-right:10px;" /><span style="font-size:28px;color:{BrandPrimary};font-weight:bold;vertical-align:middle;">Smakosz</span>
-            </td></tr>
-            <!-- Content -->
-            <tr><td style="background-color:#ffffff;padding:32px;border-radius:0 0 12px 12px;">
-            {innerHtml}
-            </td></tr>
-            <!-- Footer -->
-            <tr><td style="padding:24px;text-align:center;color:#999999;font-size:13px;">
-            <p style="margin:0 0 8px;">Pozdrawiamy, Zesp&oacute;&#322; Smakosz</p>
-            <p style="margin:0;">&copy; {year} Smakosz. Wszelkie prawa zastrze&#380;one.</p>
-            </td></tr>
-            </table>
-            </td></tr>
-            </table>
-            </body>
-            </html>
-            """;
+        var converter = new HtmlToText { OutputLinkUrls = true };
+        return new BodyBuilder
+        {
+            TextBody = $"Smakosz\n\n{converter.Convert(innerHtml).Trim()}",
+            HtmlBody = WrapInLayout(innerHtml)
+        }.ToMessageBody();
     }
+
+    private static string WrapInLayout(string innerHtml) => $"""
+        <!DOCTYPE html>
+        <html lang="pl">
+        <head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><title>Smakosz</title></head>
+        <body style="margin:0;padding:0;background-color:{BrandBackground};font-family:Segoe UI,Arial,sans-serif;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:{BrandBackground};">
+        <tr><td align="center" style="padding:20px 12px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
+        <tr><td style="background-color:{BrandDark};padding:18px 24px;color:#FFF5E7;border-radius:12px 12px 0 0;font-size:23px;font-weight:bold;">
+        Smakosz
+        </td></tr>
+        <tr><td style="background-color:#FFFFFF;padding:24px;color:{BrandDark};border-radius:0 0 12px 12px;">
+        {innerHtml}
+        </td></tr>
+        <tr><td style="padding:14px 4px;color:{BrandDark};font-size:13px;line-height:1.5;">
+        Wiadomość została wysłana automatycznie przez Smakosza.
+        </td></tr>
+        </table>
+        </td></tr>
+        </table>
+        </body>
+        </html>
+        """;
 
     public static string BuildCodeSection(string heading, string label, string code, string footer)
     {
         return $"""
-            <h2 style="color:{BrandDark};margin:0 0 16px;">{heading}</h2>
-            <p style="color:#333333;margin:0 0 24px;">{label}</p>
-            <div style="background-color:{CodeBackground};border-radius:8px;padding:24px;text-align:center;margin:0 0 24px;">
-            <span style="font-size:32px;font-weight:bold;letter-spacing:8px;color:{BrandAccent};">{code}</span>
-            </div>
-            <p style="color:#666666;font-size:14px;margin:0;">{footer}</p>
+            <h1 style="color:{BrandDark};margin:0 0 12px;font-size:24px;line-height:1.25;">{heading}</h1>
+            <p style="color:#333333;margin:0 0 16px;line-height:1.5;">{label}</p>
+            <p dir="ltr" style="background-color:{CodeBackground};border-radius:8px;padding:14px 12px;text-align:center;margin:0 0 16px;font-family:Consolas,monospace;font-size:28px;font-weight:bold;letter-spacing:4px;color:{BrandAccent};">{WebUtility.HtmlEncode(code)}</p>
+            <p style="color:#52443C;font-size:14px;margin:0;line-height:1.5;">{footer}</p>
             """;
     }
 
@@ -66,12 +67,12 @@ public static class EmailTemplateBuilder
             """;
     }
 
-    public static string BuildInvitationSection(string username, string roleLabel, string link, string code)
+    public static string BuildInvitationSection(string username, string roleLabel, string link)
     {
         return $"""
             <h2 style="color:{BrandDark};margin:0 0 16px;">Zaproszenie do Smakosz</h2>
             <p style="color:#333333;margin:0 0 12px;line-height:1.6;">Cze&#347;&#263; {username},</p>
-            <p style="color:#333333;margin:0 0 16px;line-height:1.6;">Administrator zaprosi&#322; Ci&#281; do zespo&#322;u Smakosz w roli {roleLabel}. Aby aktywowa&#263; konto, kliknij ponizszy link i ustaw swoje has&#322;o.</p>
+            <p style="color:#333333;margin:0 0 16px;line-height:1.6;">Administrator zaprosi&#322; Ci&#281; do zespo&#322;u Smakosz w roli {roleLabel}. Aby aktywowa&#263; konto, kliknij poniższy link i ustaw swoje has&#322;o.</p>
             <div style="text-align:center;margin:24px 0;">
             <a href="{link}" style="display:inline-block;background-color:{BrandAccent};color:#ffffff;padding:14px 28px;border-radius:8px;text-decoration:none;font-weight:bold;">Aktywuj konto</a>
             </div>

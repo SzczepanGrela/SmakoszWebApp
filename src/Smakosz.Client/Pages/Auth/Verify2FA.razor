@@ -8,25 +8,29 @@
 
 <div class="text-center mb-4">
     <i class="fa-solid fa-shield-halved fa-3x mb-3" style="color:var(--primary-color);"></i>
-    <h4>Weryfikacja dwuetapowa</h4>
-    <p class="text-muted small">Kod został wysłany na Twój adres email. Wprowadź 6-cyfrowy kod.</p>
+    <h1 class="h4">Weryfikacja dwuetapowa</h1>
+    <p class="text-muted small">Kod został wysłany na Twój adres e-mail. Wprowadź 6-cyfrowy kod.</p>
 </div>
 
 @if (!string.IsNullOrEmpty(_error))
 {
-    <div class="alert alert-danger small"><i class="fa-solid fa-circle-exclamation me-2"></i>@_error</div>
+    <div class="alert alert-danger small" role="alert"><i class="fa-solid fa-circle-exclamation me-2"></i>@_error</div>
 }
 
-<div class="mb-3">
-    <input type="text" class="form-control form-control-lg text-center" maxlength="6" @bind="_code" placeholder="000000" />
-</div>
-<button class="btn btn-primary w-100" @onclick="Verify" disabled="@_loading">
-    @if (_loading) { <span class="spinner-border spinner-border-sm me-2"></span> }
-    Zweryfikuj
-</button>
+<form @onsubmit="Verify" @onsubmit:preventDefault>
+    <div class="mb-3">
+        <label class="form-label" for="verify-2fa-code">Kod z e-maila</label>
+        <input id="verify-2fa-code" type="text" class="form-control form-control-lg auth-code" @bind="_code"
+               inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required />
+    </div>
+    <button type="submit" class="btn btn-primary w-100" disabled="@_loading">
+        @if (_loading) { <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span> }
+        Potwierdź kod
+    </button>
+</form>
 
 <div class="text-center mt-3">
-    <button class="btn btn-link btn-sm text-decoration-none" @onclick="ResendCode" disabled="@(_loading || _resendCooldown > 0)">
+    <button type="button" class="btn btn-link btn-sm text-decoration-none" @onclick="ResendCode" disabled="@(_loading || _resendCooldown > 0)">
         <i class="fa-solid fa-rotate-right me-1"></i>
         @if (_resendCooldown > 0)
         {

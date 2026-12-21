@@ -222,7 +222,7 @@ public class HomeTests : BunitTestBase
         cut.WaitForState(() => !cut.Markup.Contains("Ładowanie..."));
 
         cut.Find("input[type='search']").Input("pizza");
-        cut.Find("button.btn-primary.btn-lg").Click();
+        cut.Find("form").Submit();
 
         var nav = Services.GetRequiredService<Microsoft.AspNetCore.Components.NavigationManager>();
         nav.Uri.Should().Contain("/search?query=pizza&type=dishes");

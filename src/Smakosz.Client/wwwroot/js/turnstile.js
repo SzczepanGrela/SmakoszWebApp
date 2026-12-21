@@ -9,10 +9,13 @@ window.smakoszTurnstile = {
         }
         var attempts = 0;
         var tryRender = function () {
+            var container = document.getElementById(elementId);
+            if (!container) return;
             if (typeof turnstile !== 'undefined') {
                 turnstile.render('#' + elementId, {
                     sitekey: siteKey,
                     theme: 'light',
+                    size: container.clientWidth < 300 ? 'compact' : 'normal',
                     callback: function (token) { dotNetRef.invokeMethodAsync('OnTokenChanged', token); },
                     'error-callback': function () { dotNetRef.invokeMethodAsync('OnTokenChanged', ''); },
                     'expired-callback': function () { dotNetRef.invokeMethodAsync('OnTokenChanged', ''); }

@@ -254,19 +254,75 @@ a[href^="tel:"]:hover {
 /* Auth layout */
 .auth-layout {
     min-height: 100vh;
-    background: linear-gradient(135deg, var(--background-color), var(--secondary-color));
+    background: var(--background-color);
     display: flex;
     align-items: center;
     justify-content: center;
+    padding: 1.25rem 0.75rem;
 }
 
 .auth-card {
     background: var(--card-bg);
     border-radius: 16px;
     box-shadow: 0 8px 32px var(--shadow-color);
-    padding: 2.5rem;
+    padding: clamp(1.25rem, 5vw, 2.5rem);
     width: 100%;
     max-width: 480px;
+    overflow-wrap: anywhere;
+}
+
+.auth-brand {
+    color: var(--text-color);
+    font-weight: 700;
+    font-size: 1.75rem;
+}
+
+.auth-brand i {
+    color: #88512b;
+}
+
+.auth-code {
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.28em;
+}
+
+.auth-card a:not(.btn) {
+    color: #6e391f;
+}
+
+.auth-card a:focus-visible,
+.search-form .autocomplete-item:focus-visible {
+    outline: 2px solid #6e391f;
+    outline-offset: -2px;
+}
+
+.auth-card .btn-primary,
+.search-form .btn-primary {
+    background: #6e391f;
+    color: #fffaf3;
+    text-align: center;
+}
+
+.auth-card .btn-primary:hover,
+.search-form .btn-primary:hover {
+    background: #532b18;
+    color: #fffaf3;
+}
+
+.hero-demo-link {
+    color: #fffaf3;
+    background: #4a3428;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    text-underline-offset: 0.2em;
+}
+
+.hero-demo-link:hover,
+.hero-demo-link:focus-visible {
+    color: #fffaf3;
+    outline: 2px solid #fffaf3;
+    outline-offset: 2px;
 }
 
 /* Hero display-4 base */

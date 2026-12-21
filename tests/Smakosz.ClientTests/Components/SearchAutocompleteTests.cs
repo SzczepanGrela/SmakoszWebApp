@@ -39,7 +39,7 @@ public class SearchAutocompleteTests : BunitTestBase
 
         cut.Find("input").Input("a");
 
-        cut.FindAll(".autocomplete-dropdown").Should().BeEmpty();
+        cut.FindAll(".autocomplete-dropdown:not([hidden])").Should().BeEmpty();
         searchService.DidNotReceive().SuggestAsync(Arg.Any<string>(), Arg.Any<int>());
     }
 
@@ -76,14 +76,14 @@ public class SearchAutocompleteTests : BunitTestBase
     }
 
     [Fact]
-    public void EnterWithoutSelection_FiresOnSearch()
+    public void SubmitWithoutSelection_FiresOnSearch()
     {
         var searchCalled = false;
         var cut = RenderComponent<SearchAutocomplete>(p => p
             .Add(c => c.OnSearch, EventCallback.Factory.Create<string>(this, _ => searchCalled = true)));
 
         cut.Find("input").Input("test query");
-        cut.Find("input").KeyDown(Key.Enter);
+        cut.Find("form").Submit();
 
         searchCalled.Should().BeTrue();
     }
@@ -99,11 +99,11 @@ public class SearchAutocompleteTests : BunitTestBase
         cut.Find("input").Input("pizza");
 
         cut.WaitForState(() => cut.Markup.Contains("Pizza Margherita"), TimeSpan.FromSeconds(3));
-        cut.FindAll(".autocomplete-dropdown").Should().NotBeEmpty();
+        cut.FindAll(".autocomplete-dropdown:not([hidden])").Should().NotBeEmpty();
 
         cut.Find("input").KeyDown(Key.Escape);
 
-        cut.FindAll(".autocomplete-dropdown").Should().BeEmpty();
+        cut.FindAll(".autocomplete-dropdown:not([hidden])").Should().BeEmpty();
     }
 
     [Fact]

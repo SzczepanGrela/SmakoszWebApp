@@ -14,7 +14,7 @@ public class TurnstileResetTests : BunitTestBase
     }
 
     [Fact]
-    public void Login_OnError_ResetsTurnstile()
+    public async Task Login_OnError_ResetsTurnstile()
     {
         JSInterop.Setup<Dictionary<string, string>>("smakoszAuthForm.read", _ => true)
             .SetResult(new() { ["email"] = "test@test.com", ["password"] = "password-in-form" });
@@ -27,6 +27,8 @@ public class TurnstileResetTests : BunitTestBase
             });
 
         var cut = RenderComponent<Login>();
+        var widget = cut.FindComponent<Smakosz.Client.Components.TurnstileWidget>().Instance;
+        await cut.InvokeAsync(() => widget.OnTokenChanged("test-token"));
         cut.Find("input[type='email']").Change("test@test.com");
         cut.Find("input[type='password']").Input("wrong");
         cut.Find("form").Submit();
@@ -38,7 +40,7 @@ public class TurnstileResetTests : BunitTestBase
     }
 
     [Fact]
-    public void Register_OnError_ResetsTurnstile()
+    public async Task Register_OnError_ResetsTurnstile()
     {
         JSInterop.Setup<Dictionary<string, string>>("smakoszAuthForm.read", _ => true)
             .SetResult(new() { ["username"] = "newuser", ["email"] = "test@test.com", ["password"] = "password-in-form" });
@@ -51,6 +53,8 @@ public class TurnstileResetTests : BunitTestBase
             });
 
         var cut = RenderComponent<Register>();
+        var widget = cut.FindComponent<Smakosz.Client.Components.TurnstileWidget>().Instance;
+        await cut.InvokeAsync(() => widget.OnTokenChanged("test-token"));
         cut.Find("input[type='text']").Change("newuser");
         cut.Find("input[type='email']").Change("test@test.com");
         cut.Find("input[type='password']").Input("password123");
@@ -62,7 +66,7 @@ public class TurnstileResetTests : BunitTestBase
     }
 
     [Fact]
-    public void ForgotPassword_OnError_ResetsTurnstile()
+    public async Task ForgotPassword_OnError_ResetsTurnstile()
     {
         var auth = Services.GetRequiredService<IAuthService>();
         auth.ForgotPasswordAsync(Arg.Any<string>(), Arg.Any<string?>())
@@ -73,8 +77,10 @@ public class TurnstileResetTests : BunitTestBase
             });
 
         var cut = RenderComponent<ForgotPassword>();
+        var widget = cut.FindComponent<Smakosz.Client.Components.TurnstileWidget>().Instance;
+        await cut.InvokeAsync(() => widget.OnTokenChanged("test-token"));
         cut.Find("input[type='email']").Change("test@test.com");
-        cut.Find("button").Click();
+        cut.Find("form").Submit();
 
         cut.WaitForAssertion(() => JSInterop.VerifyInvoke("smakoszTurnstile.reset"));
     }
