@@ -14,7 +14,7 @@ else if (_data != null)
         <h1 class="display-4 fw-bold mb-3">Znajdź najlepszy smak w mieście</h1>
         <p class="lead mb-4">
             @(PortfolioReadOnly
-                ? "To katalog demonstracyjny. Dane restauracji i dań służą do prezentacji aplikacji."
+                ? "Przeglądasz katalog demonstracyjny z przykładowymi restauracjami i daniami."
                 : "Najlepsze dania ze wszystkich restauracji.")
         </p>
 
@@ -42,17 +42,19 @@ else if (_data != null)
 
         <div class="row justify-content-center">
             <div class="col-lg-8">
-                <div class="d-flex flex-column flex-md-row gap-2">
-                    <SearchAutocomplete @bind-Value="_searchQuery"
+                <SearchAutocomplete @bind-Value="_searchQuery"
                                         OnSearch="_ => DoSearch()"
+                                        FormClass="flex-column flex-md-row"
+                                        Label="Szukaj dania"
                                         CssClass="form-control form-control-lg"
-                                        Placeholder="Jakiego dania szukasz? (np. pizza, ramen...)" />
-                    <button class="btn btn-primary btn-lg" @onclick="DoSearch">
-                        <i class="fa-solid fa-magnifying-glass"></i> Szukaj
-                    </button>
-                </div>
+                                        ButtonClass="btn-lg"
+                                        Placeholder="Jakiego dania szukasz? (np. pizza, ramen)" />
             </div>
         </div>
+        @if (PortfolioReadOnly)
+        {
+            <a href="/demo" class="hero-demo-link mt-3 d-inline-block">Co działa w demie?</a>
+        }
     </HeroSection>
 
     <div class="container mt-5">
@@ -136,6 +138,18 @@ else if (_data != null)
     </div>
 }
 
+else
+{
+    <div class="container mt-5">
+        <h1>Smakosz</h1>
+        <div class="alert alert-warning" role="alert">
+            <p class="mb-2">Nie udało się wczytać strony głównej.</p>
+            <button type="button" class="btn btn-outline-dark btn-sm" @onclick="LoadHome">Spróbuj ponownie</button>
+        </div>
+        <a href="/search">Przejdź do wyszukiwarki</a>
+    </div>
+}
+
 @code {
     [CascadingParameter(Name = "PortfolioReadOnly")]
     public bool PortfolioReadOnly { get; set; }
@@ -148,23 +162,35 @@ else if (_data != null)
     private string? _heroBlurHash;
     private string? _heroCreditText;
 
-    protected override async Task OnInitializedAsync()
-    {
-        _data = await HomeService.GetHomeDataAsync();
+    protected override Task OnInitializedAsync() => LoadHome();
 
-        if (_data?.HeroImage != null)
+    private async Task LoadHome()
+    {
+        _loading = true;
+        try
         {
-            _heroImage = _data.HeroImage.Url;
-            _heroBlurHash = _data.HeroImage.Blurhash;
-            _heroCreditText = _data.HeroImage.CreditText;
+            _data = await HomeService.GetHomeDataAsync();
+            if (_data?.HeroImage is { } hero)
+            {
+                _heroImage = hero.Url;
+                _heroBlurHash = hero.Blurhash;
+                _heroCreditText = hero.CreditText;
+            }
         }
-        _loading = false;
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or System.Text.Json.JsonException)
+        {
+            _data = null;
+        }
+        finally
+        {
+            _loading = false;
+        }
     }
 
     private void DoSearch()
     {
         if (!string.IsNullOrWhiteSpace(_searchQuery))
-            Navigation.NavigateTo($"/search?query={Uri.EscapeDataString(_searchQuery)}&type=dishes");
+            Navigation.NavigateTo($"/search?query={Uri.EscapeDataString(_searchQuery.Trim())}&type=dishes");
     }
 
 }

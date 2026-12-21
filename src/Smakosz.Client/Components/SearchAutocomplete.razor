@@ -3,60 +3,76 @@
 @inject NavigationManager Navigation
 @implements IDisposable
 
-<div class="search-autocomplete position-relative" @onfocusout="OnFocusOut">
-    <input type="search"
-           class="@CssClass"
-           placeholder="@Placeholder"
-           value="@Value"
-           @oninput="OnInput"
-           @onkeydown="OnKeyDown"
-           @onkeydown:preventDefault="_preventKeyDefault"
-           @onfocus="OnFocus"
-           autocomplete="off" />
+<form class="search-form d-flex gap-2 @FormClass" role="search" @onsubmit="SubmitSearch" @onsubmit:preventDefault>
+    <div class="search-autocomplete position-relative" @onfocusin="OnFocusIn" @onfocusout="OnFocusOut">
+        <input type="search"
+               class="@CssClass"
+               placeholder="@Placeholder"
+               value="@Value"
+               @oninput="OnInput"
+               @onkeydown="OnKeyDown"
+               @onfocus="OnFocus"
+               @onblur="ClearSelection"
+               aria-label="@Label"
+               role="combobox"
+               aria-autocomplete="list"
+               aria-expanded="@(_showDropdown ? "true" : "false")"
+               aria-controls="@_suggestionListId"
+               aria-activedescendant="@(_selectedIndex >= 0 ? $"{_suggestionListId}-{_selectedIndex}" : null)"
+               enterkeyhint="search"
+               autocomplete="off" />
 
-    @if (_loading)
-    {
-        <div class="position-absolute end-0 top-50 translate-middle-y me-3" style="z-index:5;">
-            <span class="spinner-border spinner-border-sm text-muted"></span>
-        </div>
-    }
+        @if (_loading)
+        {
+            <div class="position-absolute end-0 top-50 translate-middle-y me-3" style="z-index:5;">
+                <span class="spinner-border spinner-border-sm text-muted"></span>
+            </div>
+        }
 
-    @if (_showDropdown && _suggestions?.Count > 0)
-    {
-        <div class="autocomplete-dropdown">
-            @for (var i = 0; i < _suggestions.Count; i++)
-            {
-                var index = i;
-                var item = _suggestions[i];
-                <a class="autocomplete-item @(index == _selectedIndex ? "active" : "")"
-                   href="@GetItemUrl(item)"
-                   @onclick="() => NavigateToItem(item)"
-                   @onclick:preventDefault
-                   @onmouseenter="() => _selectedIndex = index">
-                    <div class="autocomplete-item-img">
-                        <BlurHashImage Src="@GetImage(item)"
-                                       BlurHash="@item.ImageBlurhash"
-                                       Alt="@item.Name"
-                                       ContainerStyle="width:36px;height:36px;border-radius:6px;overflow:hidden;"
-                                       ImgStyle="object-fit:cover;width:100%;height:100%;" />
-                    </div>
-                    <div class="autocomplete-item-text">
-                        <div class="autocomplete-item-name">@item.Name</div>
-                        @if (!string.IsNullOrEmpty(item.Subtitle))
-                        {
-                            <small class="autocomplete-item-subtitle">
-                                <i class="@GetTypeIcon(item.Type) me-1"></i>@item.Subtitle
-                            </small>
-                        }
-                    </div>
-                </a>
-            }
+        <div id="@_suggestionListId" class="autocomplete-dropdown" role="listbox" aria-label="Podpowiedzi" hidden="@(!_showDropdown)">
+        @if (_showDropdown && _suggestions is not null)
+        {
+                @for (var i = 0; i < _suggestions.Count; i++)
+                {
+                    var index = i;
+                    var item = _suggestions[i];
+                    <a class="autocomplete-item @(index == _selectedIndex ? "active" : "")"
+                       href="@GetItemUrl(item)"
+                       @onclick="() => NavigateToItem(item)"
+                       @onclick:preventDefault
+                       id="@($"{_suggestionListId}-{index}")" role="option" tabindex="-1"
+                       aria-selected="@(index == _selectedIndex ? "true" : "false")">
+                        <div class="autocomplete-item-img">
+                            <BlurHashImage Src="@GetImage(item)"
+                                           BlurHash="@item.ImageBlurhash"
+                                           Alt="@item.Name"
+                                           ContainerStyle="width:36px;height:36px;border-radius:6px;overflow:hidden;"
+                                           ImgStyle="object-fit:cover;width:100%;height:100%;" />
+                        </div>
+                        <div class="autocomplete-item-text">
+                            <div class="autocomplete-item-name">@item.Name</div>
+                            @if (!string.IsNullOrEmpty(item.Subtitle))
+                            {
+                                <small class="autocomplete-item-subtitle">
+                                    <i class="@GetTypeIcon(item.Type) me-1"></i>@item.Subtitle
+                                </small>
+                            }
+                        </div>
+                    </a>
+                }
+        }
         </div>
-    }
-</div>
+    </div>
+    <button class="btn btn-primary @ButtonClass" type="submit" disabled="@_submitting">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Szukaj
+    </button>
+</form>
 
 @code {
     [Parameter] public string Placeholder { get; set; } = "Szukaj...";
+    [Parameter] public string Label { get; set; } = "Szukaj dań lub restauracji";
+    [Parameter] public string? FormClass { get; set; }
+    [Parameter] public string? ButtonClass { get; set; }
     [Parameter] public string CssClass { get; set; } = "form-control";
     [Parameter] public string Value { get; set; } = "";
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
@@ -66,100 +82,124 @@
     private bool _showDropdown;
     private bool _loading;
     private int _selectedIndex = -1;
-    private bool _preventKeyDefault;
-    private Timer? _debounceTimer;
-    private CancellationTokenSource? _cts;
+    private readonly string _suggestionListId = $"search-suggestions-{Guid.NewGuid():N}";
+    private CancellationTokenSource? _pendingSuggestion;
+    private bool _submitting;
+    private bool _dismissed;
+    private int _focusVersion;
 
     private async Task OnInput(ChangeEventArgs e)
     {
         Value = e.Value?.ToString() ?? "";
         await ValueChanged.InvokeAsync(Value);
-        _selectedIndex = -1;
+        var query = Value.Trim();
+        ClearSelection();
+        _pendingSuggestion?.Cancel();
+        _suggestions = null;
+        _showDropdown = false;
+        _dismissed = false;
+        _loading = false;
 
-        _debounceTimer?.Dispose();
-        _cts?.Cancel();
+        if (query.Length < 2)
+            return;
 
-        if (string.IsNullOrWhiteSpace(Value) || Value.Length < 2)
+        using var pending = new CancellationTokenSource();
+        _pendingSuggestion = pending;
+        try
         {
-            _suggestions = null;
-            _showDropdown = false;
+            await Task.Delay(300, pending.Token);
+            _loading = true;
+            StateHasChanged();
+            var suggestions = await SearchService.SuggestAsync(query);
+            if (pending.IsCancellationRequested)
+                return;
+
+            _suggestions = suggestions;
+            _showDropdown = !_dismissed && _suggestions?.Count > 0;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or System.Text.Json.JsonException)
+        {
+            // Suggestions are optional. The search form remains available.
+        }
+        finally
+        {
+            if (_pendingSuggestion == pending)
+            {
+                _loading = false;
+                _pendingSuggestion = null;
+            }
+        }
+    }
+
+    private void OnKeyDown(KeyboardEventArgs e)
+    {
+        switch (e.Key)
+        {
+            case "ArrowDown" when _suggestions?.Count > 0:
+                _selectedIndex = Math.Min(_selectedIndex + 1, _suggestions.Count - 1);
+                _showDropdown = true;
+                break;
+            case "ArrowUp" when _selectedIndex >= 0:
+                _selectedIndex--;
+                break;
+            case "Escape":
+                CloseSuggestions();
+                break;
+        }
+    }
+
+    private async Task SubmitSearch()
+    {
+        if (_submitting)
+            return;
+
+        if (_showDropdown && _selectedIndex >= 0 && _suggestions is not null)
+        {
+            NavigateToItem(_suggestions[_selectedIndex]);
             return;
         }
 
-        _debounceTimer = new Timer(async _ =>
+        CloseSuggestions();
+        _submitting = true;
+        try
         {
-            await InvokeAsync(async () =>
-            {
-                _loading = true;
-                StateHasChanged();
-
-                _cts = new CancellationTokenSource();
-                try
-                {
-                    _suggestions = await SearchService.SuggestAsync(Value);
-                    _showDropdown = _suggestions?.Count > 0;
-                }
-                catch (OperationCanceledException) { }
-                catch { _showDropdown = false; }
-                finally
-                {
-                    _loading = false;
-                    StateHasChanged();
-                }
-            });
-        }, null, 300, Timeout.Infinite);
-    }
-
-    private async Task OnKeyDown(KeyboardEventArgs e)
-    {
-        _preventKeyDefault = false;
-
-        switch (e.Key)
+            await OnSearch.InvokeAsync(Value);
+        }
+        finally
         {
-            case "ArrowDown":
-                if (_suggestions?.Count > 0)
-                {
-                    _selectedIndex = Math.Min(_selectedIndex + 1, _suggestions.Count - 1);
-                    _showDropdown = true;
-                    _preventKeyDefault = true;
-                }
-                break;
-            case "ArrowUp":
-                if (_selectedIndex >= 0)
-                {
-                    _selectedIndex--;
-                    _preventKeyDefault = true;
-                }
-                break;
-            case "Enter":
-                if (_selectedIndex >= 0 && _suggestions != null && _selectedIndex < _suggestions.Count)
-                    NavigateToItem(_suggestions[_selectedIndex]);
-                else
-                    await OnSearch.InvokeAsync(Value);
-                break;
-            case "Escape":
-                _showDropdown = false;
-                _selectedIndex = -1;
-                break;
+            _submitting = false;
         }
     }
 
     private void NavigateToItem(SuggestItemDto item)
     {
-        _showDropdown = false;
+        CloseSuggestions();
         Navigation.NavigateTo(GetItemUrl(item));
+    }
+
+    private void ClearSelection() => _selectedIndex = -1;
+
+    private void CloseSuggestions()
+    {
+        _dismissed = true;
+        _showDropdown = false;
+        ClearSelection();
     }
 
     private void OnFocus()
     {
-        if (_suggestions?.Count > 0)
-            _showDropdown = true;
+        _dismissed = false;
+        _showDropdown = _suggestions?.Count > 0;
     }
+
+    private void OnFocusIn() => _focusVersion++;
 
     private async Task OnFocusOut()
     {
-        await Task.Delay(200);
-        _showDropdown = false;
+        var version = ++_focusVersion;
+        await Task.Delay(150);
+        if (version == _focusVersion)
+            CloseSuggestions();
     }
 
     private static string GetItemUrl(SuggestItemDto item) =>
@@ -175,7 +215,6 @@
 
     public void Dispose()
     {
-        _debounceTimer?.Dispose();
-        _cts?.Dispose();
+        _pendingSuggestion?.Cancel();
     }
 }

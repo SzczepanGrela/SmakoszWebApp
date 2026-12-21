@@ -4,7 +4,24 @@
 <PageTitle>Polityka prywatności - Smakosz</PageTitle>
 
 <div class="container mt-4">
-    @if (_loading)
+    @if (PortfolioReadOnly)
+    {
+        <article class="card p-4 mt-3">
+            <h1>Prywatność w demie Smakosza</h1>
+            <p>Katalog restauracji i dań można przeglądać bez zakładania konta.</p>
+            @if (PublicAccountsEnabled)
+            {
+                <h2 class="h4">Konto i wiadomości</h2>
+                <p>Do założenia konta podajesz nazwę użytkownika, adres e-mail i hasło. Adres jest używany do potwierdzenia konta, odzyskania hasła i wysyłania kodów weryfikacji dwuetapowej. Wiadomości wysyłamy przez Resend.</p>
+                <p>Przeglądarka korzysta z ciasteczek sesji. Zalogowani użytkownicy mogą zapisywać dania i ulubione restauracje oraz zarządzać aktywnymi sesjami w ustawieniach konta.</p>
+            }
+            <h2 class="h4">Wyszukiwanie i zabezpieczenia</h2>
+            <p>Smakosz zapisuje wpisane zapytania, a dla zalogowanych może powiązać je z kontem. Przez Cloudflare przechodzi ruch do witryny. Formularze konta korzystają z Cloudflare Turnstile w celu ochrony przed automatycznym ruchem.</p>
+            <h2 class="h4">Dane w przeglądarce</h2>
+            <p>Przeglądarka zapisuje ustawienia podpowiedzi instalacji aplikacji i może przechowywać jej pliki do działania offline. Te dane można usunąć w ustawieniach witryny w przeglądarce.</p>
+        </article>
+    }
+    else if (_loading)
     {
         <Smakosz.Client.Components.LoadingSpinner />
     }
@@ -18,11 +35,17 @@
 </div>
 
 @code {
+    [CascadingParameter(Name = "PortfolioReadOnly")] public bool PortfolioReadOnly { get; set; }
+    [CascadingParameter(Name = "PublicAccountsEnabled")] public bool PublicAccountsEnabled { get; set; }
+
     private Smakosz.Client.Models.ContentPageDto? _content;
     private bool _loading = true;
 
     protected override async Task OnInitializedAsync()
     {
+        if (PortfolioReadOnly)
+            return;
+
         _content = await ContentService.GetPrivacyPageAsync();
         _loading = false;
     }

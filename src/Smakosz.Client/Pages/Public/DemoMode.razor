@@ -4,7 +4,12 @@
 
 <div class="container mt-5">
     <h1>Katalog demonstracyjny</h1>
-    <p>W tej wersji możesz przeglądać restauracje i dania. Dodawanie recenzji i zdjęć oraz formularze kontaktowe są niedostępne.</p>
+    <p>Przeglądaj przykładowe restauracje, dania i menu. Dane w katalogu służą do prezentacji aplikacji.</p>
+    <p>W demie nie można publikować recenzji, dodawać zdjęć ani wysyłać zgłoszeń przez formularze.</p>
+    @if (MlEnabled == false)
+    {
+        <p>Spersonalizowane rekomendacje i moderacja wspomagana przez AI są w tym wdrożeniu wyłączone.</p>
+    }
     @if (PublicAccountsEnabled)
     {
         <p>Po zalogowaniu możesz zapisywać dania, dodawać restauracje do ulubionych i zarządzać swoim kontem.</p>
@@ -15,4 +20,7 @@
 @code {
     [CascadingParameter(Name = "PublicAccountsEnabled")]
     public bool PublicAccountsEnabled { get; set; }
+
+    [CascadingParameter(Name = "MlEnabled")]
+    public bool? MlEnabled { get; set; }
 }
