@@ -608,7 +608,7 @@
 }
 
 /* Search Autocomplete */
-.search-autocomplete { flex: 1; }
+.search-autocomplete { flex: 1; min-width: 0; }
 
 .autocomplete-dropdown {
     text-align: left;

@@ -7,25 +7,25 @@
 
 <PageTitle>Rejestracja - Smakosz</PageTitle>
 
-<h4 class="text-center mb-4">Utwórz konto</h4>
+<h1 class="h4 text-center mb-4">Utwórz konto</h1>
 
 @if (!string.IsNullOrEmpty(_error))
 {
-    <div class="alert alert-danger"><i class="fa-solid fa-circle-exclamation me-2"></i>@_error</div>
+    <div class="alert alert-danger" role="alert"><i class="fa-solid fa-circle-exclamation me-2"></i>@_error</div>
 }
 
 <EditForm Model="_model" OnValidSubmit="HandleRegister" id="register-form">
     <div class="mb-3">
-        <label class="form-label">Nazwa użytkownika</label>
-        <input type="text" name="username" class="form-control" @bind="_model.Username" required minlength="@_usernameMin" maxlength="@_usernameMax" autocomplete="nickname" />
+        <label class="form-label" for="register-username">Nazwa użytkownika</label>
+        <input id="register-username" type="text" name="username" class="form-control" @bind="_model.Username" required minlength="@_usernameMin" maxlength="@_usernameMax" autocomplete="nickname" />
     </div>
     <div class="mb-3">
-        <label class="form-label">Email</label>
-        <input type="email" name="email" class="form-control" @bind="_model.Email" required autocomplete="username" />
+        <label class="form-label" for="register-email">Adres e-mail</label>
+        <input id="register-email" type="email" name="email" class="form-control" @bind="_model.Email" required autocomplete="username" />
     </div>
     <div class="mb-3">
-        <label class="form-label">Hasło</label>
-        <Smakosz.Client.Components.PasswordInput Name="password" Value="@_model.Password" ValueChanged="v => _model.Password = v" Placeholder="@($"Min. {_passwordMin} znaków")" Autocomplete="new-password" />
+        <label class="form-label" for="register-password">Hasło</label>
+        <Smakosz.Client.Components.PasswordInput Id="register-password" Name="password" Required="true" Value="@_model.Password" ValueChanged="v => _model.Password = v" Placeholder="@($"Min. {_passwordMin} znaków")" Autocomplete="new-password" />
     </div>
     <div class="mb-3">
         <Smakosz.Client.Components.TurnstileWidget @ref="_turnstileWidget" OnVerified="t => _turnstileToken = t" />
@@ -61,6 +61,12 @@
     {
         if (_loading)
             return;
+
+        if (string.IsNullOrEmpty(_turnstileToken))
+        {
+            _error = "Poczekaj na zakończenie weryfikacji bezpieczeństwa i spróbuj ponownie.";
+            return;
+        }
 
         _loading = true;
         _error = null;

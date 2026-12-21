@@ -98,6 +98,25 @@ public class SearchHandlerRegressionTests : IntegrationTestBase
     }
 
     [Fact]
+    public async Task Search_Dishes_RanksDirectNameAndCategoryAheadOfFuzzyMatches()
+    {
+        await Factory.SeedDataAsync(async db =>
+        {
+            SeedHelpers.SeedDishCategoryTags(db);
+            db.Dishes.AddRange(BuildDish(6, "Quattro Formaggi", restaurantId: 3),
+                BuildDish(7, "Pizzicato", restaurantId: 3));
+            db.DishTags.Add(new DishTag { DishId = 6, TagId = 1001 });
+            await db.SaveChangesAsync();
+        });
+
+        using var response = await AnonymousClient.GetAsync("/api/search?type=dishes&q=pizza&pageSize=4");
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var result = await DeserializeResponse<SearchResultDto>(response);
+        result!.Dishes.Select(dish => dish.DishName).Should()
+            .Equal("Pizza Margherita", "Pizza Pepperoni", "Quattro Formaggi", "Pizzicato");
+    }
+
+    [Fact]
     public async Task Sort_Restaurants_NameAsc_OrdersAlphabeticallyByPolishCollation()
     {
         var response = await AnonymousClient.GetAsync("/api/search?type=restaurants&sortBy=name&sortDir=asc&pageSize=50");

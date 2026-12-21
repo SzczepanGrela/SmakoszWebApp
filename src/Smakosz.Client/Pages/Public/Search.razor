@@ -20,15 +20,9 @@
 
     <div class="row mb-4">
         <div class="col-md-8">
-            <div class="input-group">
-                <SearchAutocomplete @bind-Value="_query"
-                                    OnSearch="_ => DoSearch()"
-                                    CssClass="form-control"
-                                    Placeholder="Szukaj dan lub restauracji..." />
-                <button class="btn btn-primary" @onclick="DoSearch">
-                    <i class="fa-solid fa-magnifying-glass"></i>
-                </button>
-            </div>
+            <SearchAutocomplete @bind-Value="_query"
+                                OnSearch="_ => DoSearch()"
+                                Placeholder="Szukaj dań lub restauracji" />
         </div>
         <div class="col-md-4 d-flex align-items-center gap-2 mt-2 mt-md-0 search-controls">
             <SearchTypeSlider ActiveType="@_type" OnTypeChange="ChangeType" />
@@ -85,7 +79,14 @@
             {
                 <LoadingSpinner />
             }
-            else if (_result == null || (!_result.Restaurants.Any() && !_result.Dishes.Any()))
+            else if (_result is null)
+            {
+                <div class="alert alert-warning" role="alert">
+                    <p class="mb-2">Nie udało się pobrać wyników wyszukiwania.</p>
+                    <button type="button" class="btn btn-outline-dark btn-sm" @onclick="DoSearch">Spróbuj ponownie</button>
+                </div>
+            }
+            else if (!_result.Restaurants.Any() && !_result.Dishes.Any())
             {
                 <EmptyState Icon="fa-solid fa-magnifying-glass" Title="Brak wyników"
                             Description="Spróbuj zmienić kryteria wyszukiwania." />
@@ -401,27 +402,37 @@
     private async Task LoadResults()
     {
         _loading = true;
-        var cuisines = _selectedCuisines.Any() ? string.Join(",", _selectedCuisines) : null;
-        var dietary = _selectedDietary.Any() ? string.Join(",", _selectedDietary) : null;
-        var location = !string.IsNullOrEmpty(_selectedCity) ? _selectedCity : null;
-        var dishesSizeTask = Config.GetIntAsync("search.dishes_page_size", 6);
-        var restSizeTask = Config.GetIntAsync("search.restaurants_page_size", 12);
-        await Task.WhenAll(dishesSizeTask, restSizeTask);
-        var dishesSize = await dishesSizeTask;
-        var restSize = await restSizeTask;
-        var pageSize = _type == "dishes" ? dishesSize : restSize;
-        var tags = !string.IsNullOrWhiteSpace(_selectedTags) ? _selectedTags : null;
-        var dishCategories = _selectedDishCategories.Any() ? string.Join(",", _selectedDishCategories) : null;
-        var features = _selectedFeatures.Any() ? string.Join(",", _selectedFeatures) : null;
-        var moods = _selectedMoods.Any() ? string.Join(",", _selectedMoods) : null;
-        var occasions = _selectedOccasions.Any() ? string.Join(",", _selectedOccasions) : null;
-        var spiceLevels = _selectedSpiceLevels.Any() ? string.Join(",", _selectedSpiceLevels) : null;
-        var (sortBy, sortDir) = ParseSort(_sortBy);
-        _result = await SearchService.SearchAsync(_type, _query, location, cuisines, null, null, dietary, sortBy, sortDir, _page, pageSize,
-            tags: tags, dishCategories: dishCategories,
-            features: features, moods: moods, occasions: occasions, spiceLevels: spiceLevels);
-        _loading = false;
-        _isDirty = false;
+        try
+        {
+            var cuisines = _selectedCuisines.Any() ? string.Join(",", _selectedCuisines) : null;
+            var dietary = _selectedDietary.Any() ? string.Join(",", _selectedDietary) : null;
+            var location = !string.IsNullOrEmpty(_selectedCity) ? _selectedCity : null;
+            var dishesSizeTask = Config.GetIntAsync("search.dishes_page_size", 6);
+            var restSizeTask = Config.GetIntAsync("search.restaurants_page_size", 12);
+            await Task.WhenAll(dishesSizeTask, restSizeTask);
+            var dishesSize = await dishesSizeTask;
+            var restSize = await restSizeTask;
+            var pageSize = _type == "dishes" ? dishesSize : restSize;
+            var tags = !string.IsNullOrWhiteSpace(_selectedTags) ? _selectedTags : null;
+            var dishCategories = _selectedDishCategories.Any() ? string.Join(",", _selectedDishCategories) : null;
+            var features = _selectedFeatures.Any() ? string.Join(",", _selectedFeatures) : null;
+            var moods = _selectedMoods.Any() ? string.Join(",", _selectedMoods) : null;
+            var occasions = _selectedOccasions.Any() ? string.Join(",", _selectedOccasions) : null;
+            var spiceLevels = _selectedSpiceLevels.Any() ? string.Join(",", _selectedSpiceLevels) : null;
+            var (sortBy, sortDir) = ParseSort(_sortBy);
+            _result = await SearchService.SearchAsync(_type, _query, location, cuisines, null, null, dietary, sortBy, sortDir, _page, pageSize,
+                tags: tags, dishCategories: dishCategories,
+                features: features, moods: moods, occasions: occasions, spiceLevels: spiceLevels);
+            _isDirty = false;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or System.Text.Json.JsonException)
+        {
+            _result = null;
+        }
+        finally
+        {
+            _loading = false;
+        }
     }
 
     private async Task DoSearch()

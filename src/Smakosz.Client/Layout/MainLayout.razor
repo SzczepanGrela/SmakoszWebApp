@@ -99,8 +99,8 @@
                 <h6 class="mb-1">Linki</h6>
                 <ul class="list-unstyled small mb-0 footer-links-grid">
                     <li><a href="/about" class="text-decoration-none" style="color:var(--text-color);">O nas</a></li>
-                    <li><a href="/terms" class="text-decoration-none" style="color:var(--text-color);">Regulamin</a></li>
-                    <li><a href="/privacy" class="text-decoration-none" style="color:var(--text-color);">Polityka prywatności</a></li>
+                    <li><a href="/terms" class="text-decoration-none" style="color:var(--text-color);">@(PortfolioReadOnly ? "Zasady demo" : "Regulamin")</a></li>
+                    <li><a href="/privacy" class="text-decoration-none" style="color:var(--text-color);">@(PortfolioReadOnly ? "Prywatność" : "Polityka prywatności")</a></li>
                     @if (!PortfolioReadOnly)
                     {
                         <li><a href="/contact" class="text-decoration-none" style="color:var(--text-color);">Kontakt</a></li>

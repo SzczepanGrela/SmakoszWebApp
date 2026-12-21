@@ -220,6 +220,7 @@ public class SearchHandler : IRequestHandler<SearchQuery, ErrorOr<SearchResultDt
         if (hasQuery)
         {
             query = query.Where(d =>
+                d.DishName.ToLower().Contains(term) ||
                 EF.Functions.TrigramsWordSimilarity(term, d.DishName.ToLower()) > similarityThreshold ||
                 (d.Description != null && EF.Functions.TrigramsWordSimilarity(term, d.Description.ToLower()) > similarityThreshold) ||
                 (d.Restaurant!.Cuisine != null && EF.Functions.TrigramsWordSimilarity(term, d.Restaurant.Cuisine.DisplayName.ToLower()) > similarityThreshold) ||
@@ -302,8 +303,12 @@ public class SearchHandler : IRequestHandler<SearchQuery, ErrorOr<SearchResultDt
             "price" => query.OrderByDescending(d => d.Price),
             "trending" => query.OrderByDescending(d => d.TrendingScore),
             _ when hasQuery => query
-                .OrderByDescending(d => EF.Functions.TrigramsWordSimilarity(term, d.DishName.ToLower()))
-                .ThenByDescending(d => d.AvgRating),
+                .OrderByDescending(d => d.DishName.ToLower().Contains(term))
+                .ThenByDescending(d => d.DishTags.Any(dt =>
+                    dt.Tag.Category == TagCategories.DishCategory && dt.Tag.TagName.ToLower() == term))
+                .ThenByDescending(d => EF.Functions.TrigramsWordSimilarity(term, d.DishName.ToLower()))
+                .ThenByDescending(d => d.AvgRating)
+                .ThenBy(d => d.DishId),
             _ when sortDir == "asc" => query.OrderBy(d => d.AvgRating),
             _ => query.OrderByDescending(d => d.AvgRating)
         };
