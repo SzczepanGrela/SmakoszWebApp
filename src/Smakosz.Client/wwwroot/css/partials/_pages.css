@@ -325,6 +325,79 @@ a[href^="tel:"]:hover {
     outline-offset: 2px;
 }
 
+main:has(> .demo-hero) {
+    display: flex;
+    flex-direction: column;
+}
+
+main:has(> .demo-hero) + .footer {
+    margin-top: 0 !important;
+}
+
+.hero-section.demo-hero {
+    flex: 1 0 auto;
+    min-height: 36rem;
+    background-color: #211710;
+    background-attachment: scroll;
+    padding: calc(76px + 3rem) 0 4.5rem;
+}
+
+.demo-hero::before {
+    background: linear-gradient(90deg, rgba(20, 13, 9, 0.94), rgba(20, 13, 9, 0.82) 33%, rgba(20, 13, 9, 0.18) 100%);
+}
+
+.demo-hero-content {
+    max-width: 34rem;
+    color: #fffaf3;
+}
+
+.demo-hero-content h1 {
+    font-size: clamp(2.15rem, 1.15rem + 2.8vw, 3.8rem);
+    font-weight: 700;
+    line-height: 1.06;
+    margin-bottom: 1rem;
+    text-wrap: balance;
+}
+
+.demo-hero-content p {
+    line-height: 1.55;
+}
+
+.demo-hero-content .demo-hero-action {
+    background-color: #edbe83;
+    color: #291a11;
+}
+
+.demo-hero-content .demo-hero-action:hover {
+    background-color: #fff0d4;
+    color: #291a11;
+}
+
+.demo-hero-content .demo-hero-action:focus-visible {
+    outline: 2px solid #fffaf3;
+    outline-offset: 3px;
+}
+
+@media (max-width: 768px) {
+    .hero-section.demo-hero {
+        margin-top: -66px;
+        min-height: 0;
+        padding: calc(66px + 3rem) 0 5rem;
+        background-position: 55% center;
+    }
+
+    .demo-hero::before {
+        background: linear-gradient(180deg, rgba(20, 13, 9, 0.80), rgba(20, 13, 9, 0.86) 70%, rgba(20, 13, 9, 0.42));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .demo-hero h1,
+    .demo-hero p {
+        animation: none;
+    }
+}
+
 /* Hero display-4 base */
 .hero-section .display-4 {
     white-space: normal;

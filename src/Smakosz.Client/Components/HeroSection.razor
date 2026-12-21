@@ -1,6 +1,6 @@
 @inject IJSRuntime JS
 
-<div class="hero-section text-center text-white d-flex align-items-center justify-content-center position-relative"
+<div class="hero-section text-center text-white d-flex align-items-center justify-content-center position-relative @CssClass"
      style="@GetBackgroundStyle()">
     @if (!string.IsNullOrEmpty(BlurHash))
     {
@@ -24,6 +24,7 @@
     [Parameter] public string? BackgroundUrl { get; set; }
     [Parameter] public string? BlurHash { get; set; }
     [Parameter] public string? CreditText { get; set; }
+    [Parameter] public string? CssClass { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     private string _canvasId = $"hero-bh-{Guid.NewGuid():N}";
