@@ -1,15 +1,50 @@
-<button class="btn-share-honey" @onclick="Share">
-    <i class="fa-solid fa-share-nodes me-2"></i>Udostępnij
-</button>
+@inject IJSRuntime JS
+
+<div>
+    <button class="btn-share-honey" type="button" disabled="@_sharing" @onclick="Share">
+        <i class="fa-solid fa-share-nodes me-2" aria-hidden="true"></i>Udostępnij
+    </button>
+    <div role="status" class="small">
+        @if (_result == "copied")
+        {
+            <p class="mt-2 mb-0">Skopiowano link.</p>
+        }
+        else if (_result == "manual")
+        {
+            <p class="mt-2 mb-0">Skopiuj link ręcznie.</p>
+        }
+    </div>
+    @if (_result == "manual")
+    {
+        <input type="text" class="form-control form-control-sm mt-1" aria-label="Link do udostępnienia"
+               value="@Url" readonly />
+    }
+</div>
 
 @code {
     [Parameter] public string Url { get; set; } = "";
     [Parameter] public string Title { get; set; } = "";
 
-    [Inject] private IJSRuntime JS { get; set; } = default!;
+    private bool _sharing;
+    private string? _result;
 
     private async Task Share()
     {
-        await JS.InvokeVoidAsync("navigator.share", new { title = Title, url = Url });
+        if (_sharing) return;
+
+        _sharing = true;
+        _result = null;
+        try
+        {
+            _result = await JS.InvokeAsync<string>("shareLink", Title, Url);
+        }
+        catch (JSException)
+        {
+            _result = "manual";
+        }
+        finally
+        {
+            _sharing = false;
+        }
     }
 }
