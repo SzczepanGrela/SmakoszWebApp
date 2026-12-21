@@ -2,20 +2,23 @@
 
 <PageTitle>Demo Smakosza</PageTitle>
 
-<div class="container mt-5">
-    <h1>Katalog demonstracyjny</h1>
-    <p>Przeglądaj przykładowe restauracje, dania i menu. Dane w katalogu służą do prezentacji aplikacji.</p>
-    <p>W demie nie można publikować recenzji, dodawać zdjęć ani wysyłać zgłoszeń przez formularze.</p>
-    @if (MlEnabled == false)
-    {
-        <p>Spersonalizowane rekomendacje i moderacja wspomagana przez AI są w tym wdrożeniu wyłączone.</p>
-    }
-    @if (PublicAccountsEnabled)
-    {
-        <p>Po zalogowaniu możesz zapisywać dania, dodawać restauracje do ulubionych i zarządzać swoim kontem.</p>
-    }
-    <a class="btn btn-primary" href="/search">Przeglądaj katalog</a>
-</div>
+<HeroSection BackgroundUrl="https://assets-smakosz.grela.dev/seed/hero/hero_013.webp"
+             CreditText="Cristian Pineda / Unsplash" CssClass="demo-hero">
+    <div class="demo-hero-content text-start">
+        <h1>Katalog demonstracyjny</h1>
+        <p class="lead">Przeglądaj przykładowe restauracje, dania i menu.</p>
+        @if (PublicAccountsEnabled)
+        {
+            <p>Po zalogowaniu możesz zapisywać dania, dodawać restauracje do ulubionych i zarządzać swoim kontem.</p>
+        }
+        <p>W demie nie można publikować recenzji, dodawać zdjęć ani wysyłać zgłoszeń przez formularze.</p>
+        @if (MlEnabled == false)
+        {
+            <p>Spersonalizowane rekomendacje i moderacja wspomagana przez AI są w tym wdrożeniu wyłączone.</p>
+        }
+        <a class="btn demo-hero-action mt-2" href="/search">Przeglądaj katalog</a>
+    </div>
+</HeroSection>
 
 @code {
     [CascadingParameter(Name = "PublicAccountsEnabled")]
