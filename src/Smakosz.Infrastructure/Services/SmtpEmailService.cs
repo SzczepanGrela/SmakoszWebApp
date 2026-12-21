@@ -5,7 +5,6 @@ using MailKit.Security;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MimeKit;
-using MimeKit.Utils;
 using Smakosz.Application.Common.Errors;
 using Smakosz.Application.Common.Interfaces;
 using Smakosz.Application.Common.Models;
@@ -19,24 +18,24 @@ public class SmtpEmailService(IOptions<SmtpOptions> options, ILogger<SmtpEmailSe
     private readonly SmtpOptions _options = options.Value;
 
     public Task SendVerificationCodeAsync(string email, string code, CancellationToken ct = default)
-        => SendCodeEmailAsync(email, "Kod weryfikacyjny",
-            "Weryfikacja konta Smakosz", "Tw&oacute;j kod weryfikacyjny:", code,
-            "Kod wygasa za 15 minut.", ct);
+        => SendCodeEmailAsync(email, "Smakosz – potwierdź adres e-mail",
+            "Potwierdź adres e-mail", "Wpisz ten kod na ekranie weryfikacji konta.", code,
+            "Kod można użyć raz. Jeśli to nie Ty zakładasz konto, zignoruj tę wiadomość.", ct);
 
     public Task SendPasswordResetAsync(string email, string code, CancellationToken ct = default)
-        => SendCodeEmailAsync(email, "Reset hasła",
-            "Reset has&#322;a &mdash; Smakosz", "Tw&oacute;j kod do resetowania has&#322;a:", code,
-            "Kod wygasa za 15 minut. Je&#347;li nie prosi&#322;e&#347; o reset, zignoruj t&#281; wiadomo&#347;&#263;.", ct);
+        => SendCodeEmailAsync(email, "Smakosz – kod do zmiany hasła",
+            "Ustaw nowe hasło", "Wpisz ten kod na ekranie zmiany hasła.", code,
+            "Jeśli nie prosisz o zmianę hasła, zignoruj tę wiadomość. Nie udostępniaj kodu.", ct);
 
     public Task Send2faCodeAsync(string email, string code, CancellationToken ct = default)
-        => SendCodeEmailAsync(email, "Kod logowania 2FA",
-            "Logowanie do Smakosz", "Tw&oacute;j kod uwierzytelniania dwusk&#322;adnikowego:", code,
-            "Kod wygasa za 10 minut.", ct);
+        => SendCodeEmailAsync(email, "Smakosz – kod logowania",
+            "Dokończ logowanie", "Wpisz ten kod na ekranie weryfikacji dwuetapowej.", code,
+            "Kod jest ważny przez 10 minut. Nie udostępniaj go nikomu.", ct);
 
     public Task SendTwoFactorDisableCodeAsync(string email, string code, CancellationToken ct = default)
-        => SendCodeEmailAsync(email, "Potwierdzenie wyłączenia 2FA",
-            "Wy&#322;&#261;czenie 2FA", "Tw&oacute;j kod do wy&#322;&#261;czenia 2FA:", code,
-            "Kod wygasa za 10 minut. Je&#347;li nie prosisz o wy&#322;&#261;czenie 2FA, nie udost&#281;pniaj kodu.", ct);
+        => SendCodeEmailAsync(email, "Smakosz – potwierdź wyłączenie 2FA",
+            "Potwierdź wyłączenie 2FA", "Wpisz ten kod w ustawieniach bezpieczeństwa konta.", code,
+            "Kod jest ważny przez 10 minut. Jeśli nie wyłączasz 2FA, nie udostępniaj go i sprawdź aktywne sesje.", ct);
 
     public Task SendContactConfirmationAsync(string email, string contactName, string subject, CancellationToken ct = default)
     {
@@ -63,9 +62,9 @@ public class SmtpEmailService(IOptions<SmtpOptions> options, ILogger<SmtpEmailSe
     }
 
     public Task SendAccountDeletionCodeAsync(string email, string code, CancellationToken ct = default)
-        => SendCodeEmailAsync(email, "Potwierdzenie usunięcia konta",
-            "Usuni&#281;cie konta Smakosz", "Tw&oacute;j kod potwierdzaj&#261;cy usuni&#281;cie konta:", code,
-            "Kod wygasa za 15 minut. Je&#347;li to nie Ty &mdash; natychmiast zmie&#324; has&#322;o.", ct);
+        => SendCodeEmailAsync(email, "Smakosz – potwierdź usunięcie konta",
+            "Potwierdź usunięcie konta", "Wpisz ten kod na ekranie usuwania konta.", code,
+            "Jeśli nie prosisz o usunięcie konta, nie udostępniaj kodu i zmień hasło.", ct);
 
     public Task SendAccountDeletionConfirmationAsync(string email, CancellationToken ct = default)
     {
@@ -82,7 +81,7 @@ public class SmtpEmailService(IOptions<SmtpOptions> options, ILogger<SmtpEmailSe
         var roleLabel = role == UserRole.Admin ? "administratora" : "moderatora";
         var encodedEmail = Uri.EscapeDataString(email);
         var link = $"{_options.ClientBaseUrl.TrimEnd('/')}/accept-invite?email={encodedEmail}&code={code}";
-        var inner = EmailTemplateBuilder.BuildInvitationSection(WebUtility.HtmlEncode(username), roleLabel, WebUtility.HtmlEncode(link), code);
+        var inner = EmailTemplateBuilder.BuildInvitationSection(WebUtility.HtmlEncode(username), roleLabel, WebUtility.HtmlEncode(link));
         return SendAsync(email, "Smakosz - zaproszenie do zespołu", inner, ct);
     }
 
@@ -177,13 +176,7 @@ public class SmtpEmailService(IOptions<SmtpOptions> options, ILogger<SmtpEmailSe
             message.To.Add(MailboxAddress.Parse(recipientEmail));
             message.Subject = subject;
 
-            using var logoStream = typeof(SmtpEmailService).Assembly.GetManifestResourceStream("Smakosz.EmailLogo.png")
-                ?? throw new InvalidOperationException("The Smakosz email logo is missing.");
-            var body = new BodyBuilder();
-            var logo = body.LinkedResources.Add("smakosz-logo.png", logoStream, new ContentType("image", "png"));
-            logo.ContentId = MimeUtils.GenerateMessageId();
-            body.HtmlBody = EmailTemplateBuilder.WrapInLayout(innerHtml, logo.ContentId);
-            message.Body = body.ToMessageBody();
+            message.Body = EmailTemplateBuilder.BuildMessageBody(innerHtml);
 
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(TimeSpan.FromSeconds(15));

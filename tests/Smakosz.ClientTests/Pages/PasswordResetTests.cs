@@ -22,7 +22,7 @@ public class PasswordResetTests : BunitTestBase
         page.Find("#reset-code").Change("123456");
         foreach (var passwordInput in page.FindAll("input[type='password']"))
             passwordInput.Input("TestPassword123!");
-        page.Find("button.btn-primary").Click();
+        page.Find("form").Submit();
 
         page.WaitForAssertion(() => page.Find(".alert-success").TextContent.Should().Contain("Hasło zostało zmienione"));
         handler.Path.Should().Be("/api/auth/reset-password");

@@ -4,7 +4,19 @@
 <PageTitle>Regulamin - Smakosz</PageTitle>
 
 <div class="container mt-4">
-    @if (_loading)
+    @if (PortfolioReadOnly)
+    {
+        <article class="card p-4 mt-3">
+            <h1>Zasady korzystania z demo</h1>
+            <p>Smakosz to demonstracja katalogu restauracji i dań. Dane służą do prezentacji wyszukiwania, kategorii oraz kart dań i restauracji.</p>
+            @if (PublicAccountsEnabled)
+            {
+                <p>Konto umożliwia zapisywanie dań, dodawanie restauracji do ulubionych oraz korzystanie z ustawień profilu i bezpieczeństwa.</p>
+            }
+            <p>Możliwości tej wersji opisuje <a href="/demo">strona demo</a>. Zobacz też <a href="/privacy">informacje o prywatności</a>.</p>
+        </article>
+    }
+    else if (_loading)
     {
         <Smakosz.Client.Components.LoadingSpinner />
     }
@@ -18,11 +30,17 @@
 </div>
 
 @code {
+    [CascadingParameter(Name = "PortfolioReadOnly")] public bool PortfolioReadOnly { get; set; }
+    [CascadingParameter(Name = "PublicAccountsEnabled")] public bool PublicAccountsEnabled { get; set; }
+
     private Smakosz.Client.Models.ContentPageDto? _content;
     private bool _loading = true;
 
     protected override async Task OnInitializedAsync()
     {
+        if (PortfolioReadOnly)
+            return;
+
         _content = await ContentService.GetTermsPageAsync();
         _loading = false;
     }

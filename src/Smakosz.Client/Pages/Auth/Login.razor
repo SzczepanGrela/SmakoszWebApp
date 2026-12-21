@@ -6,25 +6,25 @@
 
 <PageTitle>Logowanie - Smakosz</PageTitle>
 
-<h4 class="text-center mb-4">Zaloguj się</h4>
+<h1 class="h4 text-center mb-4">Zaloguj się</h1>
 
 @if (!string.IsNullOrEmpty(_error))
 {
-    <div class="alert alert-danger"><i class="fa-solid fa-circle-exclamation me-2"></i>@_error</div>
+    <div class="alert alert-danger" role="alert"><i class="fa-solid fa-circle-exclamation me-2"></i>@_error</div>
 }
 
 <EditForm Model="_model" OnValidSubmit="HandleLogin" id="login-form">
     <div class="mb-3">
-        <label class="form-label">Email</label>
-        <input type="email" name="email" class="form-control" @bind="_model.Email" required autocomplete="username" />
+        <label class="form-label" for="login-email">Adres e-mail</label>
+        <input id="login-email" type="email" name="email" class="form-control" @bind="_model.Email" required autocomplete="username" />
     </div>
     <div class="mb-3">
-        <label class="form-label">Hasło</label>
-        <Smakosz.Client.Components.PasswordInput Name="password" Value="@_model.Password" ValueChanged="v => _model.Password = v" Autocomplete="current-password" />
+        <label class="form-label" for="login-password">Hasło</label>
+        <Smakosz.Client.Components.PasswordInput Id="login-password" Name="password" Required="true" Value="@_model.Password" ValueChanged="v => _model.Password = v" Autocomplete="current-password" />
     </div>
     <div class="form-check mb-3">
-        <input class="form-check-input" type="checkbox" @bind="_model.RememberMe" />
-        <label class="form-check-label">Zapamiętaj mnie</label>
+        <input class="form-check-input" id="login-remember" type="checkbox" @bind="_model.RememberMe" />
+        <label class="form-check-label" for="login-remember">Zapamiętaj mnie</label>
     </div>
     <div class="mb-3">
         <Smakosz.Client.Components.TurnstileWidget @ref="_turnstileWidget" OnVerified="t => _turnstileToken = t" />
@@ -65,6 +65,12 @@
     {
         if (_loading)
             return;
+
+        if (string.IsNullOrEmpty(_turnstileToken))
+        {
+            _error = "Poczekaj na zakończenie weryfikacji bezpieczeństwa i spróbuj ponownie.";
+            return;
+        }
 
         _loading = true;
         _error = null;
