@@ -33,6 +33,7 @@
     <ServiceWorker Include="wwwroot\service-worker.js" PublishedContent="wwwroot\service-worker.published.js" />
     <StaticWebAssetFingerprintPattern Include="PwaUpdateScript" Pattern="pwa-update.js" Expression="#[.{fingerprint}]!" />
     <StaticWebAssetFingerprintPattern Include="TurnstileScript" Pattern="turnstile.js" Expression="#[.{fingerprint}]!" />
+    <StaticWebAssetFingerprintPattern Include="ShareScript" Pattern="share.js" Expression="#[.{fingerprint}]!" />
   </ItemGroup>
 
   <ItemGroup>
