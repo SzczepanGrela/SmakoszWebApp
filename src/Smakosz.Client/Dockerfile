@@ -16,6 +16,15 @@ COPY src/Smakosz.Client.Ops/ src/Smakosz.Client.Ops/
 COPY src/Smakosz.Client/ src/Smakosz.Client/
 RUN test -f src/Smakosz.Client/wwwroot/appsettings.json \
     || echo '{}' > src/Smakosz.Client/wwwroot/appsettings.json
+WORKDIR /src/src/Smakosz.Client
+# Version the link before publish so the offline manifest includes the same CSS.
+RUN dotnet msbuild -target:ConcatCss \
+    && fingerprint=$(sha256sum wwwroot/css/app.css | cut -c1-16) \
+    && test "${#fingerprint}" -eq 16 \
+    && cp wwwroot/css/app.css "wwwroot/css/app.${fingerprint}.css" \
+    && sed -i "s|href=\"css/app\.css\"|href=\"css/app.${fingerprint}.css\"|" wwwroot/index.html \
+    && grep -Fq "href=\"css/app.${fingerprint}.css\"" wwwroot/index.html
+WORKDIR /src
 RUN dotnet publish src/Smakosz.Client/Smakosz.Client.csproj -c Release -o /app/publish --no-restore
 RUN sh src/Smakosz.Client/prepare-nginx-config.sh /app/publish/wwwroot/index.html \
       src/Smakosz.Client/nginx.conf /app/publish/nginx.conf
