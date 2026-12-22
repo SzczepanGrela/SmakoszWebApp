@@ -9,16 +9,21 @@
         <article class="card p-4 mt-3">
             <h1>Prywatność w demie Smakosza</h1>
             <p>Katalog restauracji i dań można przeglądać bez zakładania konta.</p>
+            <p>Administratorem danych w tym demie jest Szczepan Grela. W sprawach prywatności napisz na <a href="mailto:contact@grela.dev">contact@grela.dev</a>.</p>
             @if (PublicAccountsEnabled)
             {
                 <h2 class="h4">Konto i wiadomości</h2>
-                <p>Do założenia konta podajesz nazwę użytkownika, adres e-mail i hasło. Adres jest używany do potwierdzenia konta, odzyskania hasła i wysyłania kodów weryfikacji dwuetapowej. Wiadomości wysyłamy przez Resend.</p>
-                <p>Przeglądarka korzysta z ciasteczek sesji. Zalogowani użytkownicy mogą zapisywać dania i ulubione restauracje oraz zarządzać aktywnymi sesjami w ustawieniach konta.</p>
+                <p>Do założenia konta potrzebne są nazwa użytkownika, adres e-mail i hasło. Adres służy do potwierdzenia konta, odzyskania hasła i wysyłania wiadomości związanych z bezpieczeństwem, w tym kodów logowania dwuetapowego. Wiadomości wysyła Resend.</p>
+                <p>Usunięcie konta możesz zlecić w jego ustawieniach. Po potwierdzeniu aplikacja blokuje logowanie, usuwa powiązaną historię wyszukiwania i kończy aktywne sesje. Po upływie 30 dni pozostałe dane konta, w tym zapisane dania i ulubione restauracje, usuwa codzienne zadanie porządkowe. Wygasłe kody oraz wygasłe lub unieważnione sesje są usuwane w zadaniu uruchamianym co godzinę.</p>
             }
             <h2 class="h4">Wyszukiwanie i zabezpieczenia</h2>
-            <p>Smakosz zapisuje wpisane zapytania, a dla zalogowanych może powiązać je z kontem. Przez Cloudflare przechodzi ruch do witryny. Formularze konta korzystają z Cloudflare Turnstile w celu ochrony przed automatycznym ruchem.</p>
+            <p>Smakosz zapisuje treść i czas wyszukiwania zarówno dla gości, jak i dla zalogowanych. W drugim przypadku przypisuje zapytanie do konta. Zapytania gości nie mają obecnie ustalonego terminu automatycznego usunięcia.</p>
+            <p>Demo działa na serwerze Hetzner. Ruch do witryny przechodzi przez Cloudflare, a formularze konta korzystają z Cloudflare Turnstile do ochrony przed automatycznym ruchem.</p>
+            <p>Smakosz przechowuje dziennik wysyłki wiadomości przez 60 dni, dzienniki bezpieczeństwa i systemowe przez 90 dni, a dziennik audytu przez 365 dni. Starsze wpisy są kwalifikowane do usunięcia przez codzienne zadania porządkowe.</p>
             <h2 class="h4">Dane w przeglądarce</h2>
-            <p>Przeglądarka zapisuje ustawienia podpowiedzi instalacji aplikacji i może przechowywać jej pliki do działania offline. Te dane można usunąć w ustawieniach witryny w przeglądarce.</p>
+            <p>Przeglądarka używa ciasteczek do obsługi sesji, zapisuje ustawienia podpowiedzi instalacji i może zachować pliki aplikacji do pracy offline. Dane witryny możesz usunąć w ustawieniach przeglądarki.</p>
+            <h2 class="h4">Twoje prawa</h2>
+            <p>W sprawie dostępu do swoich danych, ich poprawienia, usunięcia, przeniesienia, ograniczenia przetwarzania lub sprzeciwu napisz na podany wyżej adres. Możesz również <a href="https://uodo.gov.pl/pl/526/2464">złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych</a>.</p>
         </article>
     }
     else if (_loading)
