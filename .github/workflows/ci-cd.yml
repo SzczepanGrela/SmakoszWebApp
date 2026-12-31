@@ -505,6 +505,7 @@ jobs:
       - name: Connect to Tailscale
         uses: tailscale/github-action@v4
         with:
+          version: '1.106.6'
           oauth-client-id: ${{ secrets.TS_CLIENT_ID_VPS }}
           audience: ${{ secrets.TS_AUDIENCE_VPS }}
           tags: tag:ci-vps
@@ -544,6 +545,7 @@ jobs:
       - name: Connect to Tailscale
         uses: tailscale/github-action@v4
         with:
+          version: '1.106.6'
           oauth-client-id: ${{ secrets.TS_CLIENT_ID_RBPI }}
           audience: ${{ secrets.TS_AUDIENCE_RBPI }}
           tags: tag:ci-rbpi
