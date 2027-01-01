@@ -37,6 +37,23 @@ and `SMAKOSZ_ALLOWED_HOSTS` to its hostname. Generate independent database,
 JWT, code hashing and readiness credentials for the candidate. Keep keys
 in runtime variables and set the JWT PEM values as multiline secrets.
 
+The portfolio Compose file runs API and orchestrator as the .NET image's
+`app` user. It drops Linux capabilities, disables privilege escalation, limits
+each container to 256 tasks and gives each a 64 MiB temporary directory.
+The root filesystem is read-only. The API also needs its own `api-home`
+volume for the ASP.NET Core Data Protection keys used by pending registrations.
+Keep this volume across deployments. On upgrade, migrate any existing
+registration key ring to the volume under `.aspnet/DataProtection-Keys` with
+access restricted to the app user. The full ML setup has different storage
+and Docker requirements and uses a separate Compose file.
+
+To test a release locally, export `SMAKOSZ_API_IMAGE` and
+`SMAKOSZ_ORCHESTRATOR_IMAGE` with the candidate digests and run
+`infra/scripts/test-coolify-runtime.sh`. This requires Bash, OpenSSL and
+Docker Compose v2. The check creates a disposable database on an internal
+network, verifies the worker and both health checks, then recreates the
+API and verifies key persistence. It removes its own volumes on exit.
+
 ## Transactional email
 
 The API and orchestrator send mail through Resend over SMTP with STARTTLS on port 587.
